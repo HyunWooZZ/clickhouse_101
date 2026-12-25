@@ -107,6 +107,12 @@ nav:
           - "🔵 L10-2 · Half the disk, all the purchases": quests/L10-2.md
           - "💀 L10-3 · No space left": quests/L10-3.md
           - "🧠 L10-4 · Interview prep": quests/L10-4.md
+      - L13 The Day After:
+          - Guide: levels/L13-the-day-after.md
+          - "🟢 L13-1 · Drop it, and get it back": quests/L13-1.md
+          - "🔵 L13-2 · Two years without an error": quests/L13-2.md
+          - "💀 L13-3 · The night nothing was left": quests/L13-3.md
+          - "🧠 L13-4 · Interview prep": quests/L13-4.md
   - 한국어:
       - 레벨 맵: ko/curriculum.md
       - 설계: ko/design.md

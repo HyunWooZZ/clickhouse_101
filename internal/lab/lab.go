@@ -65,6 +65,15 @@ func (s *Server) URL() string        { return fmt.Sprintf("http://127.0.0.1:%d",
 func (s *Server) configPath() string { return filepath.Join(s.Dir, "config.xml") }
 func (s *Server) pidPath() string    { return filepath.Join(s.Dir, "server.pid") }
 
+// BackupDir is the disk "backups", where BACKUP writes. The servers of a
+// cluster share one that outlives their own disks.
+func (s *Server) BackupDir() string {
+	if s.cluster != "" {
+		return filepath.Join(filepath.Dir(s.Dir), "backups")
+	}
+	return filepath.Join(s.Dir, "backups")
+}
+
 // Start starts the server and waits until it answers. It does nothing if the
 // lab's server is already up.
 func (s *Server) Start(ctx context.Context) error {
@@ -86,8 +95,8 @@ func (s *Server) Start(ctx context.Context) error {
 	if _, err := os.Stat(s.Bin); err != nil {
 		return fmt.Errorf("ClickHouse is not installed: run `make tools` (%w)", err)
 	}
-	for _, d := range []string{"data", "tmp", "small"} {
-		if err := os.MkdirAll(filepath.Join(s.Dir, d), 0o755); err != nil {
+	for _, d := range []string{filepath.Join(s.Dir, "data"), filepath.Join(s.Dir, "tmp"), s.smallPath(), s.BackupDir()} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
 			return err
 		}
 	}
@@ -123,6 +132,7 @@ func (s *Server) writeConfig() error {
 	conf := strings.NewReplacer(
 		"{{cluster}}", strings.ReplaceAll(s.cluster, "{{dir}}", s.Dir),
 		"{{dir}}", s.Dir,
+		"{{backups}}", s.BackupDir(),
 		"{{http_port}}", strconv.Itoa(s.HTTPPort),
 		"{{tcp_port}}", strconv.Itoa(s.TCPPort),
 		"{{small_keep_free}}", strconv.FormatInt(s.smallKeepFree, 10),
