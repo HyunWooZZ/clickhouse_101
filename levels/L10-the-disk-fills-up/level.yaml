@@ -1,0 +1,102 @@
+id: L10
+act: 3
+title: The Disk Fills Up
+book: "Docs: Compression in ClickHouse, Manage data with TTL"
+guide: docs/levels/L10-the-disk-fills-up.md
+notes: NOTES.md
+
+sla: |
+  Our promise to finance, and to whoever pays for the disks:
+  - Every purchase can still be read ten years from now, exactly once.
+  - Other events are there for 30 days, and gone soon after.
+
+quests:
+  - id: L10-1
+    type: tutorial
+    title: What takes the space
+    points: 10
+    goal: |
+      Store the same rows twice, with and without a codec, and look at each column. Then drop a
+      table, and see what is left of it. The commands are in the guide.
+    read: ["1. Columns take space, not rows", "2. Deleted is not gone"]
+    predict: ["L10-1 Prediction"]
+    answer: ["L10-1 Observation"]
+
+  - id: L10-2
+    type: mission
+    title: Half the disk, all the purchases
+    points: 30
+    goal: |
+      The table with our events grows faster than the budget. It has a TTL that nobody checked, and
+      no codecs. Bring its size down without changing any type, and make sure that old events go
+      after 30 days while purchases stay.
+    read: ["1. Columns take space, not rows", "3. A TTL is a promise to delete"]
+    steps:
+      - {id: a, title: "Store columns the way their values run", slos: [table_mb]}
+      - {id: b, title: "Delete what may go, and nothing else", slos: [missing_purchases, overdue_events]}
+    predict: ["L10-2 Prediction"]
+    run:
+      kind: retention
+      schema: levels/L10-the-disk-fills-up/schema.sql
+      table: game_events
+      timeout: 120s
+    slos:
+      - sli: table_mb
+        op: "<="
+        target: 30
+        unit: MB
+        why: The disk was bought for a year, and at the present size it is full in five months.
+      - sli: missing_purchases
+        op: "<="
+        target: 0
+        unit: purchases
+        why: The law wants them for ten years, and a TTL deletes without asking.
+      - sli: overdue_events
+        op: "<="
+        target: 0
+        unit: events
+        why: We promised players that what they do is forgotten after 30 days.
+
+  - id: L10-3
+    type: boss
+    title: No space left
+    points: 50
+    goal: |
+      It happened anyway: the disk with the events is full, and every INSERT is refused. The loader
+      keeps trying. The runbook we inherited deletes old events, and the disk stays full. Write one
+      that brings the INSERTs back, keeps every purchase, and leaves room for weeks.
+    read: ["2. Deleted is not gone", "4. A full disk cannot tidy itself up"]
+    predict: ["L10-3 Prediction"]
+    answer: ["L10-3 Retrospective"]
+    run:
+      kind: diskfull
+      runbook: levels/L10-the-disk-fills-up/free-space.sh
+      timeout: 150s
+    slos:
+      - sli: blocked_seconds
+        op: "<="
+        target: 20
+        unit: s
+        why: While INSERTs are refused, the loader's own buffer fills up, and that has an end too.
+      - sli: wrong_purchases
+        op: "<="
+        target: 0
+        unit: purchases
+        why: Space is cheap to buy back. A purchase is not.
+      - sli: missing_events
+        op: "<="
+        target: 0
+        unit: events
+        why: The last two months are what every dashboard reads.
+      - sli: free_mb
+        op: ">="
+        target: 50
+        unit: MB
+        why: A few megabytes would only move the next page to tonight.
+
+  - id: L10-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L10-4 Quiz 1", "L10-4 Quiz 2", "L10-4 Quiz 3"]

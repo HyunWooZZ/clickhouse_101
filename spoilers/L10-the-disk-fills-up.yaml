@@ -1,0 +1,32 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L10-1:
+  review: |
+    The times are stored as differences, and 1, 1, 1, 1 compresses to almost nothing. And the space of a dropped table comes
+    back after 8 minutes, not at once: until then, UNDROP TABLE can bring the table back.
+
+L10-2:
+  hints:
+    - "The check prints what each column takes. For the largest ones, look at a few neighbouring values: SELECT event_id, player_id, event_time FROM studio.game_events LIMIT 5. How does each value follow from the one above?"
+    - "A codec that stores differences helps where values grow step by step, and a stronger general one helps with long texts: https://clickhouse.com/docs/reference/statements/create/table. A TTL may have a condition: https://clickhouse.com/docs/concepts/features/operations/delete/ttl"
+    - "Done when: event_time has CODEC(Delta, ZSTD), event_id and player_id have ZSTD instead of the default LZ4, and the TTL ends with DELETE WHERE event_type != 'purchase'."
+  review: |
+    The order of the rows makes a codec work: sorted by time, neighbouring times differ by almost nothing. And a TTL without a
+    condition is a DELETE that nobody runs and nobody reviews.
+
+L10-3:
+  hints:
+    - "Compare what the tables take (system.parts) with what the disk says is used (system.disks), and look into the directory .quest/server/small. Then ask of each piece: who still needs it?"
+    - "Whatever writes a part needs free space first: a mutation, a copy, even TRUNCATE. DROP TABLE does not, but without SYNC it keeps the files for 8 minutes, and a snapshot keeps the files of its parts for as long as it is there. https://clickhouse.com/docs/reference/statements/alter/partition"
+    - "Done when, in this order: DROP TABLE studio.debug_log SYNC makes the first room; the purchases from before November are copied to studio.purchases; the partitions 202609 and 202610 are dropped; and ALTER TABLE studio.game_events UNFREEZE WITH NAME 'before_upgrade' lets go of their files."
+  review: |
+    Something had to go first that needs no space to go. Only then was there room to copy the purchases, and only then could
+    the old partitions be dropped. The last surprise was the snapshot: it held the files of parts that no table knew any more.
+
+L10-4:
+  review: |
+    1. About 40 x 90 = 3.6 TB of data, and a third to a half on top: merges write the new part before the old ones go, and a bad week, a mutation, or a backup needs room as well. Page at 80%, while there is still time to order a disk.
+    2. No. Expired rows go when ClickHouse merges their part, and it does that for TTLs every 4 hours at most (merge_with_ttl_timeout). If it matters for a query, filter by time in the query, too.
+    3. Dropping a partition removes files and costs nothing. A DELETE writes every part again that holds one of the rows, and needs the space to do so. For the first, the partitions have to follow what you delete, usually time.

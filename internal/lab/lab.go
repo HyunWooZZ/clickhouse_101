@@ -37,6 +37,9 @@ type Server struct {
 	TCPPort  int
 	// cluster is the part of the config that makes it a member of a Cluster.
 	cluster string
+	// smallKeepFree is how much of the real disk's free space the disk "small"
+	// does not offer.
+	smallKeepFree int64
 }
 
 // New returns the lab server of the course at root. The ports are not
@@ -83,18 +86,12 @@ func (s *Server) Start(ctx context.Context) error {
 	if _, err := os.Stat(s.Bin); err != nil {
 		return fmt.Errorf("ClickHouse is not installed: run `make tools` (%w)", err)
 	}
-	for _, d := range []string{"data", "tmp"} {
+	for _, d := range []string{"data", "tmp", "small"} {
 		if err := os.MkdirAll(filepath.Join(s.Dir, d), 0o755); err != nil {
 			return err
 		}
 	}
-	conf := strings.NewReplacer(
-		"{{cluster}}", strings.ReplaceAll(s.cluster, "{{dir}}", s.Dir),
-		"{{dir}}", s.Dir,
-		"{{http_port}}", strconv.Itoa(s.HTTPPort),
-		"{{tcp_port}}", strconv.Itoa(s.TCPPort),
-	).Replace(configTemplate)
-	if err := os.WriteFile(s.configPath(), []byte(conf), 0o644); err != nil {
+	if err := s.writeConfig(); err != nil {
 		return err
 	}
 	out, err := os.OpenFile(filepath.Join(s.Dir, "stderr.log"), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
@@ -120,6 +117,17 @@ func (s *Server) Start(ctx context.Context) error {
 		return err
 	}
 	return s.waitReady(ctx, exited)
+}
+
+func (s *Server) writeConfig() error {
+	conf := strings.NewReplacer(
+		"{{cluster}}", strings.ReplaceAll(s.cluster, "{{dir}}", s.Dir),
+		"{{dir}}", s.Dir,
+		"{{http_port}}", strconv.Itoa(s.HTTPPort),
+		"{{tcp_port}}", strconv.Itoa(s.TCPPort),
+		"{{small_keep_free}}", strconv.FormatInt(s.smallKeepFree, 10),
+	).Replace(configTemplate)
+	return os.WriteFile(s.configPath(), []byte(conf), 0o644)
 }
 
 var errGone = errors.New("the server is gone")
