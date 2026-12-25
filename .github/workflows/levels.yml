@@ -1,8 +1,8 @@
 # Plays levels against a real ClickHouse server and checks that starter code
 # and wrong variants fail and reference solutions pass.
 #
-# Every level is played on every change: each is one job of a few minutes. Once
-# that gets slow, pick levels by what changed, as Kafka Quest does.
+# Every variant of every level is played on every change, a few variants to a job,
+# so that a long level takes no longer than a short one.
 name: levels
 
 on:
@@ -20,11 +20,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.list.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch reference solutions
+        run: |
+          [ -d solutions ] && exit 0
+          git fetch --depth=1 origin solutions
+          git checkout FETCH_HEAD -- solutions
+      - name: Split the levels' variants into jobs
+        id: list
+        run: scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      levels: ${{ steps.list.outputs.levels }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -44,23 +58,23 @@ jobs:
         run: |
           go build -o bin/quest ./cmd/quest
           scripts/check-guides.sh
+      - name: Start the cluster, and see what it takes
+        run: |
+          bin/quest up --cluster
+          ps -C clickhouse -o rss=,args= | cut -c1-120
+          bin/quest down
       - name: Lint shell scripts
         run: shellcheck -S warning scripts/*.sh
-      - name: List levels
-        id: list
-        run: |
-          dirs=(levels/*/)
-          echo "levels=$(printf '%s\n' "${dirs[@]}" | xargs -n1 basename | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
 
   verify:
-    needs: test
-    name: verify (${{ matrix.level }})
+    needs: list
+    name: verify (${{ matrix.part.level }}, ${{ matrix.part.variants }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        level: ${{ fromJSON(needs.test.outputs.levels) }}
+        part: ${{ fromJSON(needs.list.outputs.parts) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -82,13 +96,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - run: make tools build
       - run: bin/quest doctor && bin/quest down
-      - name: Start the cluster, and see what it takes
-        run: |
-          bin/quest up --cluster
-          ps -C clickhouse -o rss=,args= | cut -c1-120
-          bin/quest down
-      - name: Verify ${{ matrix.level }}
+      - name: Verify ${{ matrix.part.level }}
         env:
           JOBS: "2"
-          LEVEL: ${{ matrix.level }}
-        run: scripts/verify-level.sh "$LEVEL"
+          LEVEL: ${{ matrix.part.level }}
+          VARIANTS: ${{ matrix.part.variants }}
+        run: scripts/verify-level.sh "$LEVEL" "$VARIANTS"
