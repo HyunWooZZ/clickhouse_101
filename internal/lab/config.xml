@@ -19,10 +19,11 @@
     <shutdown_wait_unfinished>2</shutdown_wait_unfinished>
 
     <!-- Small enough for a laptop or a Codespace next to an editor. By default the
-         server loads its whole executable into memory on Linux, which counts
-         towards the limit: on x86-64 a server then refuses even SELECT 1. -->
+         limit applies to the memory of the whole cgroup on Linux. That is all
+         three servers of the cluster, the JVM, and the editor together, and
+         every server refuses even SELECT 1 once their sum is over the limit. -->
     <max_server_memory_usage>2000000000</max_server_memory_usage>
-    <mlock_executable>false</mlock_executable>
+    <memory_worker_use_cgroup>false</memory_worker_use_cgroup>
     <mark_cache_size>67108864</mark_cache_size>
 
     <!-- Merged parts normally stay on disk for 8 minutes. Quests make many
