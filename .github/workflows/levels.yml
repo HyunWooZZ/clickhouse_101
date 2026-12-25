@@ -28,10 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Fetch reference solutions
-        run: |
-          [ -d solutions ] && exit 0
-          git fetch --depth=1 origin solutions
-          git checkout FETCH_HEAD -- solutions
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: scripts/fetch-solutions.sh "$BRANCH"
       - name: Split the levels' variants into jobs
         id: list
         run: scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
@@ -78,13 +77,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Reference solutions live on the `solutions` branch, out of the
-      # learner's way, unless this commit still carries them.
+      # Reference solutions live on a branch of their own, out of the learner's
+      # way.
       - name: Fetch reference solutions
-        run: |
-          [ -d solutions ] && exit 0
-          git fetch --depth=1 origin solutions
-          git checkout FETCH_HEAD -- solutions
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: scripts/fetch-solutions.sh "$BRANCH"
 
       - uses: actions/setup-go@v7
         with:
