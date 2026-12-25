@@ -118,6 +118,9 @@ func (r *Runner) runShards(ctx context.Context, q *Quest) (bool, map[string]floa
 // serversAsked counts the servers that read data for the query that began as id
 // on server 1. That server itself counts only if it read some of its own rows.
 func (x *clusterRun) serversAsked(ctx context.Context, id string) (int, error) {
+	if err := queryLogged(ctx, x.c.Servers[0], id); err != nil {
+		return 0, err
+	}
 	asked := 0
 	for _, s := range x.c.Servers {
 		if _, err := s.Query(ctx, "SYSTEM FLUSH LOGS query_log", nil); err != nil {
