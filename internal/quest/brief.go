@@ -91,7 +91,7 @@ func places(q *Quest, todos []Todo, tag string) []string {
 // learnerFiles are the files a run takes from the learner.
 func (r *Run) learnerFiles() []string {
 	var out []string
-	for _, f := range []string{r.Program, r.Schema, r.Insert, r.Runbook, r.Totals} {
+	for _, f := range []string{r.Program, r.Schema, r.Insert, r.Runbook, r.Totals, r.Dashboard} {
 		if f != "" {
 			out = append(out, strings.TrimPrefix(f, "./"))
 		}
@@ -327,6 +327,9 @@ var plainSLOs = map[string]string{
 	"completed":              "The run finishes without an error",
 	"lost_rows":              "No event is missing from the table",
 	"incomplete_servers":     "Every server holds every event that another server has",
+	"undercounts":            "The dashboard never leaves out an event that had its OK",
+	"largest_shard_pct":      "No shard holds more than {n}% of the rows",
+	"player_page_servers":    "The player page asks at most {n} server",
 	"duplicate_rows":         "No event is in the table twice",
 	"unexpected_rows":        "The table holds nothing the game servers did not send",
 	"inserted_parts":         "Your INSERTs create at most {n} parts",
@@ -506,6 +509,13 @@ func runFacts(r *Run) []string {
 	}
 	if r.Kind == "query" {
 		facts := []string{thousands(DatasetRows) + " rows in the table"}
+		for _, q := range r.Queries {
+			facts = append(facts, filepath.Base(q.File))
+		}
+		return facts
+	}
+	if r.Kind == "shards" {
+		facts := []string{thousands(ShardRows) + " rows on three shards"}
 		for _, q := range r.Queries {
 			facts = append(facts, filepath.Base(q.File))
 		}

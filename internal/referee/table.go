@@ -119,6 +119,10 @@ func compare(given []ledger.Row, stored map[string]int) Report {
 	return rep
 }
 
+// CompareShards compares the events that all shards hold together with the
+// ledger. Here the same event on two servers is a duplicate.
+func CompareShards(given []ledger.Row, all map[string]int) Report { return compare(given, all) }
+
 // InsertedParts counts the parts INSERTs made in database.name since the
 // table was created. Each INSERT makes at least one, and the server has to
 // merge them all.

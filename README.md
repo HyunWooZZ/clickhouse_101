@@ -8,7 +8,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 - **Real failures, real server.** A ClickHouse 26.8 LTS process on your machine, killed with SIGKILL at the worst moment.
 - **Same game as [Kafka Quest](https://github.com/HyunWooZZ/kafka_101)**, same studio, next system.
 
-> 🚧 Under construction: **L1 to L6 are playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
+> 🚧 Under construction: **L1 to L7 are playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
 
 | Level | You learn |
 |---|---|
@@ -18,6 +18,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 | [L4 The Numbers Changed](docs/levels/L4-the-numbers-changed.md) | Updates as rows, `FINAL`, really erasing data |
 | [L5 Totals While You Sleep](docs/levels/L5-totals-while-you-sleep.md) | Materialized views that survive a bad night |
 | [L6 One Server Is Not Enough](docs/levels/L6-one-server-is-not-enough.md) | Replication, Keeper, replacing a lost server |
+| [L7 Too Big for One Server](docs/levels/L7-too-big-for-one-server.md) | Sharding keys, distributed queries, honest numbers |
 
 ## Start
 
