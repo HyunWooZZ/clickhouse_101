@@ -2,6 +2,7 @@ package quest
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -360,8 +361,11 @@ func (s SLO) Plain() string {
 		"{n}", thousands(int64(s.Target)),
 		"{pct}", percent(s.Target),
 		"{s}", strconv.FormatFloat(s.Target/1000, 'g', 4, 64),
-	).Replace(plainSLOs[s.SLI])
+	).Replace(s.sentence())
 }
+
+// sentence is what the SLO asks for, with its target left open.
+func (s SLO) sentence() string { return cmp.Or(s.says, plainSLOs[s.SLI]) }
 
 // pageURL is where to read a quest's page.
 func pageURL(id string) string { return docURL(guideSite, "quests/"+id) }
