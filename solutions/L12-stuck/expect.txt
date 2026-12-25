@@ -1,0 +1,36 @@
+# variant    quest  expected
+# starter: the code learners receive. OPTIMIZE does nothing, and restarted replicas are as stuck as before.
+starter      L12-2  fail
+starter      L12-3  fail
+# nokill: the right UPDATE, waiting behind the wrong one.
+nokill       L12-2  fail
+# killall: takes the player's deletion away, too.
+killall      L12-2  fail
+# killonly: the deletion is through, and half the amounts are empty.
+killonly     L12-2  fail
+# orzero: finishes, and writes 0 for the prices it cannot read.
+orzero       L12-2  fail
+# onlycomma: handles the price in the error message. The next one has a space.
+onlycomma    L12-2  fail
+# default: MATERIALIZE COLUMN keeps what is stored, and the deletion has stored zeros.
+default      L12-2  fail
+# newtable, materialized: other right ways.
+newtable     L12-2  pass
+materialized L12-2  pass
+# restoreonly: nothing is stuck any more, and two batches are only in detached/.
+restoreonly  L12-3  fail
+# recreate: a new replica on server 2, without the batch that only the old one had.
+recreate     L12-3  fail
+# attachall: old copies come back as second rows.
+attachall    L12-3  fail
+# noerase: the attached parts bring the erased player back.
+noerase      L12-3  fail
+# dedupe: everything back, then one of each. Right, and expensive on a large table.
+dedupe       L12-3  pass
+# copyrows: copies the missing rows instead of attaching parts.
+copyrows     L12-3  pass
+# final: the reference solution, twice around.
+final        L12-2  pass
+final        L12-3  pass
+final        L12-2  pass
+final        L12-3  pass

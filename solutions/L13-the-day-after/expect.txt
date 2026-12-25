@@ -1,0 +1,39 @@
+# variant  quest  expected
+# starter: the code learners receive. One backup under one name, and nobody hears about the errors;
+# the runbook takes the newest backup, which the crash cut short.
+starter      L13-2  fail
+starter      L13-3  fail
+# fullhourly, zipfull: everything, every hour. The disk is full long before the month is over.
+fullhourly   L13-2  fail
+zipfull      L13-2  fail
+# eventsonly: the events come back, and finance has no totals.
+eventsonly   L13-2  fail
+# noview: the totals come back too, and stand still from then on.
+noview       L13-2  fail
+# stepbystep: restores the full backup and then each hour, which holds all the hours before it.
+stepbystep   L13-2  fail
+# differential, twofulls, rebuild: other right ways.
+differential L13-2  pass
+twofulls     L13-2  pass
+rebuild      L13-2  pass
+# complete: the newest backup that is finished. Its base is gone.
+complete     L13-3  fail
+# oldest: the full one, which is older than the journal.
+oldest       L13-3  fail
+# whole: loads the journal without looking at what is there.
+whole        L13-3  fail
+# bytime: loads what is newer than the backup. Late events are not.
+bytime       L13-3  fail
+# norepeat: loads what is missing, twice where the loader sent it twice.
+norepeat     L13-3  fail
+# oneserver: everything is back, on one server of three.
+oneserver    L13-3  fail
+# everywhere: does what the error message says, and has every event three times.
+everywhere   L13-3  fail
+# structure: another right way, without ON CLUSTER and without a table for the journal.
+structure    L13-3  pass
+# final: the reference solution, twice around.
+final        L13-2  pass
+final        L13-3  pass
+final        L13-2  pass
+final        L13-3  pass
