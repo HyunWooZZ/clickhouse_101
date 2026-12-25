@@ -1,0 +1,26 @@
+# variant  quest  expected
+# starter: the code learners receive. One month, one server; and a counter that never shows an error.
+starter     L7-2  fail
+starter     L7-3  fail
+# rand: an even spread, but the subquery sees a third of the buyers, and the player page asks everybody.
+rand        L7-2  fail
+# randglobal: right answers, but the player page still asks every server.
+randglobal  L7-2  fail
+# byday: even, too, with the same two problems as rand.
+byday       L7-2  fail
+# background: OK before the other shards have their rows.
+background  L7-3  fail
+# skip: the counter leaves out a shard that is down.
+skip        L7-3  fail
+# nowindow: a repeated batch is stored twice.
+nowindow    L7-3  fail
+# randkey: with a window, but a repeated batch is split in another way.
+randkey     L7-3  fail
+# global: another right answer to marketing's question.
+global      L7-2  pass
+global      L7-3  pass
+# final: the reference solution, twice around.
+final       L7-2  pass
+final       L7-3  pass
+final       L7-2  pass
+final       L7-3  pass
