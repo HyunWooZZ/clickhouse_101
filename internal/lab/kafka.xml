@@ -1,0 +1,25 @@
+<!-- What the lab's ClickHouse server knows about the lab's Kafka (L16). quest
+     writes this file to .quest/server/config.d/ and fills in the {{...}} part;
+     change internal/lab/kafka.xml instead. -->
+<clickhouse>
+    <!-- ENGINE = Kafka(studio_kafka) takes the address from here, so that no
+         CREATE TABLE has to know it. A real one would hold the password, too.
+         What is in <kafka> goes to Kafka's client library: after this long without
+         a sign of life, a consumer counts as gone, and its partitions go to the
+         next one (45 s by default). -->
+    <named_collections>
+        <studio_kafka>
+            <kafka_broker_list>127.0.0.1:{{kafka_port}}</kafka_broker_list>
+            <kafka><session_timeout_ms>6000</session_timeout_ms><heartbeat_interval_ms>1500</heartbeat_interval_ms></kafka>
+        </studio_kafka>
+    </named_collections>
+    <!-- The same for a table that names the address itself. -->
+    <kafka><session_timeout_ms>6000</session_timeout_ms><heartbeat_interval_ms>1500</heartbeat_interval_ms></kafka>
+    <!-- Where kafka_handle_error_mode = 'dead_letter_queue' keeps messages. -->
+    <dead_letter_queue>
+        <database>system</database>
+        <table>dead_letter_queue</table>
+        <flush_interval_milliseconds>1000</flush_interval_milliseconds>
+    </dead_letter_queue>
+    <users><default><named_collection_control>1</named_collection_control></default></users>
+</clickhouse>

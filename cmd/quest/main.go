@@ -10,7 +10,10 @@
 //	quest sql             open a SQL client on it
 //	                      up, down, and sql take --server 1, 2, or 3 for a server
 //	                      of the cluster (from L6 on), and up takes --cluster, or
-//	                      --prometheus for the cluster and Prometheus (L9)
+//	                      --prometheus for the cluster and Prometheus (L9), or
+//	                      --mysql for the web shop's MySQL (L15), or --kafka for
+//	                      the single server and Kafka (L16)
+//	quest mysql -q "..."  run SQL in the web shop's MySQL
 //	quest doctor          diagnose the lab environment
 //	quest reset <level>   restore a level's starter code (add --notes to reset notes too)
 //	quest save            commit your record (record/) to push to your own repository
@@ -123,6 +126,8 @@ func run(args []string) error {
 		return check(root, levels, l, q, prog)
 	case "up", "down", "sql":
 		return server(root, cmd, args[1:])
+	case "mysql":
+		return shopSQL(root, args[1:])
 	case "doctor":
 		return doctor(root)
 	case "reset":
@@ -147,7 +152,7 @@ func run(args []string) error {
 	case "save":
 		return save(root, prog)
 	default:
-		return fmt.Errorf("unknown command %q (status | show | check | hint | pledge | up | down | sql | doctor | reset | save)", cmd)
+		return fmt.Errorf("unknown command %q (status | show | check | hint | pledge | up | down | sql | mysql | doctor | reset | save)", cmd)
 	}
 }
 
@@ -291,6 +296,12 @@ func server(root, cmd string, args []string) error {
 		return err
 	}
 	switch {
+	case cmd == "up" && one == nil && slices.Equal(args, []string{"--kafka"}):
+		kafka := lab.NewKafka(root)
+		if err := errors.Join(single.Start(ctx), kafka.Start(ctx)); err != nil {
+			return err
+		}
+		fmt.Printf("🟢 ClickHouse and Kafka are up. Kafka answers at %s\n", kafka.Addr())
 	case cmd == "sql" && one != nil:
 		// A server that was stopped on purpose stays down.
 		if !one.Running() {
@@ -302,6 +313,8 @@ func server(root, cmd string, args []string) error {
 			return err
 		}
 		return sql(single, args)
+	case cmd == "up" && one == nil && slices.Equal(args, []string{"--mysql"}):
+		return upShop(ctx, single)
 	case len(args) > 0 && !(cmd == "up" && one == nil && (slices.Equal(args, []string{"--cluster"}) || slices.Equal(args, []string{"--prometheus"}))):
 		return fmt.Errorf("quest %s does not take %q", cmd, strings.Join(args, " "))
 	case cmd == "up" && one != nil:
@@ -332,7 +345,7 @@ func server(root, cmd string, args []string) error {
 		}
 		fmt.Println("⚪ The server is stopped. Its tables are kept.")
 	default:
-		if err := errors.Join(single.Stop(), cluster.Prometheus().Stop(), cluster.Stop()); err != nil {
+		if err := errors.Join(single.Stop(), single.MySQL().Stop(), lab.NewKafka(root).Stop(), cluster.Prometheus().Stop(), cluster.Stop()); err != nil {
 			return err
 		}
 		fmt.Println("⚪ ClickHouse is stopped. Your tables are kept.")

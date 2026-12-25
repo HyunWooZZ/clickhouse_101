@@ -32,7 +32,12 @@ func Doctor(ctx context.Context, s *lab.Server) []Check {
 		bin.OK = false
 		bin.Detail += ", but the course uses " + lab.Version
 	}
-	checks = append(checks, bin, command(ctx, "prometheus", "run `make tools` (only L9 needs it)", filepath.Join(filepath.Dir(s.Bin), "prometheus"), "--version"))
+	checks = append(checks, bin, command(ctx, "prometheus", "run `make tools` (only L9 needs it)", filepath.Join(filepath.Dir(s.Bin), "prometheus"), "--version"), mysqlCheck(ctx, s))
+	kafka := Check{Name: "kafka", OK: true, Detail: "Kafka " + lab.KafkaVersion}
+	if err := lab.NewKafka(filepath.Dir(filepath.Dir(s.Bin))).Installed(); err != nil {
+		kafka.Detail = "not installed, and only L16 needs it: make tools-kafka"
+	}
+	checks = append(checks, kafka)
 	if !bin.OK {
 		return checks
 	}
@@ -43,6 +48,15 @@ func Doctor(ctx context.Context, s *lab.Server) []Check {
 		server.Detail += fmt.Sprintf(", with %d MB of memory", s.MemoryMB())
 	}
 	return append(checks, server)
+}
+
+// mysqlCheck does not mind if MySQL is not installed: before L15, nobody needs it.
+func mysqlCheck(ctx context.Context, s *lab.Server) Check {
+	m := s.MySQL()
+	if !m.Installed() {
+		return Check{Name: "mysql", OK: true, Detail: "not installed, and only L15 needs it: make tools-mysql" + lab.MySQLNeeds()}
+	}
+	return command(ctx, "mysql", "run `make tools-mysql`"+lab.MySQLNeeds(), m.Bin(), "--version")
 }
 
 func java(ctx context.Context) Check {

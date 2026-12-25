@@ -1,9 +1,17 @@
-.PHONY: tools build test up down sql verify
+.PHONY: tools tools-mysql tools-kafka build test up down sql verify
 
 ## tools: install the pinned ClickHouse and Prometheus into bin/
 tools:
 	scripts/get-clickhouse.sh
 	scripts/get-prometheus.sh
+
+## tools-mysql: install the pinned MySQL into bin/mysql/ (only for L15)
+tools-mysql:
+	scripts/get-mysql.sh
+
+## tools-kafka: install the pinned Kafka into bin/kafka/ (130 MB, only for L16)
+tools-kafka:
+	scripts/get-kafka.sh
 
 ## build: build quest into bin/, and the Java programs (this also downloads
 ## what they need, so the first quest starts fast)

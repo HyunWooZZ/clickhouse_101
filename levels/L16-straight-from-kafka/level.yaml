@@ -1,0 +1,112 @@
+id: L16
+act: 4
+title: Straight from Kafka
+book: "Docs: Kafka table engine"
+guide: docs/levels/L16-straight-from-kafka.md
+notes: NOTES.md
+
+sla: |
+  Our promise to every team that reads studio.events:
+  - An event that is in the topic can be read here within 5 seconds, nine times out of ten, and
+    it is there once.
+  - A message that cannot be read is kept, with the reason, until somebody has looked at it.
+  - Whatever we repair, nobody loses sight of an event they could see before.
+
+quests:
+  - id: L16-1
+    type: tutorial
+    title: A table that stores nothing
+    points: 10
+    goal: |
+      Connect a topic to ClickHouse: a Kafka table, a table that stores, and a view between them.
+      Then look at the same consumer from both sides. The commands are in the guide.
+    read: ["1. Three tables, and only one keeps anything", "2. Kafka remembers how far you are"]
+    predict: ["L16-1 Prediction"]
+    answer: ["L16-1 Observation"]
+
+  - id: L16-2
+    type: mission
+    title: Quiet is not healthy
+    points: 30
+    goal: |
+      The pipeline we inherited has not failed since May. It has also not told anybody what it
+      throws away. Make it store every good event in time, and keep every broken message together
+      with its error.
+    read: ["3. One message that cannot be read", "4. A block at a time"]
+    steps:
+      - {id: a, title: "Store every good event", slos: [lost_rows]}
+      - {id: b, title: "Keep what is broken, apart from what is good", slos: [unreported_broken, unexpected_rows]}
+      - {id: c, title: "Let readers see it in time", slos: [late_pct]}
+    predict: ["L16-2 Prediction"]
+    run:
+      kind: kafka
+      stage: daytime
+      schema: levels/L16-straight-from-kafka/pipeline.sql
+      timeout: 180s
+    slos:
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: events
+        why: Kafka hands an event over once. What the pipeline drops, nobody will look for.
+      - sli: unreported_broken
+        op: "<="
+        target: 0
+        unit: messages
+        why: A broken message is a bug report from a game server. Without it, the bug stays.
+      - sli: unexpected_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: A row without a player or a time is counted by every dashboard that counts rows.
+      - sli: late_pct
+        op: "<="
+        target: 10
+        unit: "%"
+        why: The live-ops wall shows this table, and people act on what it says.
+
+  - id: L16-3
+    type: boss
+    title: The night nobody was told about
+    points: 50
+    goal: |
+      Last night the game servers changed the format of their events, and every purchase since then
+      has the amount 0. The topic still has the whole night. Write the repair: read the topic
+      again, while new events come in and people keep reading. Then ClickHouse crashes, at the
+      worst moment there is.
+    read: ["2. Kafka remembers how far you are", "4. A block at a time", "5. Written, but not committed"]
+    predict: ["L16-3 Prediction"]
+    answer: ["L16-3 Retrospective"]
+    run:
+      kind: kafka
+      stage: morning
+      runbook: levels/L16-straight-from-kafka/repair.sh
+      timeout: 360s
+    slos:
+      - sli: wrong_amounts
+        op: "<="
+        target: 0
+        unit: purchases
+        why: Finance closes the day with these numbers.
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: events
+        why: Every event is in the topic, so there is no excuse for a missing one.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: An event that is there twice is revenue that never was.
+      - sli: hidden_events
+        op: "<="
+        target: 0
+        unit: events
+        why: An empty dashboard at nine in the morning is an incident of its own.
+
+  - id: L16-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L16-4 Quiz 1", "L16-4 Quiz 2", "L16-4 Quiz 3"]
