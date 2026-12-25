@@ -35,7 +35,7 @@ Act SLA: *서버 한 대가 디스크째 사라져도 정산 테이블은 모든
 | [L9 The Pager](../levels/L9-the-pager.md) ✅ | `system` 테이블, Prometheus 지표, 알람 규칙 | 진짜 장애 셋과 별일 아닌 소란 넷이 섞인 밤. 장애에만 제때 울려야 한다 | 놓친 장애, 헛알람, 알아챈 시간 |
 | [L10 The Disk Fills Up](../levels/L10-the-disk-fills-up.md) ✅ | 압축 코덱, 조건이 있는 TTL, 파티션 삭제, 지웠는데 돌아오지 않는 공간 | 디스크가 가득 차 INSERT가 모두 거절된다. 지우는 데도 공간이 필요하다 | 테이블 크기, 지우면 안 되는 구매, INSERT가 막힌 시간, 남은 공간 |
 | L11 The Query That Ate the Server | JOIN과 집계의 메모리, 디스크로 넘기기, 설정 프로필, 쿼터 | 분석가의 쿼리 하나가 적재를 멈춘다 | 최고 메모리, 거절된 INSERT, 쿼리의 답 |
-| L12 Stuck | 끝나지 않는 mutation, 밀린 머지, 복제 큐, `detached` 파트(L6에서 잰 `noquorum_` 파트 되살리기) | 원인이 다른 세 가지가 한꺼번에 | 남은 mutation과 큐, 되살린 행 |
+| [L12 Stuck](../levels/L12-stuck.md) ✅ | 끝나지 않는 mutation, `KILL MUTATION`, 읽기 전용 복제본, 복제 큐, `detached` 파트 | 원인이 다른 세 가지가 한꺼번에: 거짓 OK를 받은 배치, Keeper에서 지워진 복제본, 끝나지 않는 mutation | 서버마다 유실과 중복, 지워 달라던 플레이어의 행, 틀린 금액, 남은 mutation |
 | [L13 The Day After](../levels/L13-the-day-after.md) ✅ | 백업과 복구, 증분 백업의 사슬, RPO와 RTO | 2년 동안 오류가 없던 백업 스크립트. 그리고 백업 둘이 망가진 밤의 `DROP DATABASE ON CLUSTER` | 잃은 시간, 백업 크기, 중복, 틀린 합계, 덜 복구된 서버 |
 
 ## Act 4. 서비스 데이터
