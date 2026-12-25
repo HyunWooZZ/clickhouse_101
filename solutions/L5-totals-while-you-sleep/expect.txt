@@ -1,0 +1,15 @@
+# variant  quest  expected
+starter    L5-2  fail
+# summed: revenue is right, buyers are not.
+summed     L5-2  fail
+# replacing: keeps one batch per slot.
+replacing  L5-2  fail
+# plainview: right, but reads the events every time.
+plainview  L5-2  fail
+# states: right until a batch is repeated.
+states     L5-2  pass
+states     L5-3  fail
+# final: the reference solution.
+final      L5-2  pass
+final      L5-3  pass
+final      L5-3  pass

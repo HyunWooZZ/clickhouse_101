@@ -1,0 +1,18 @@
+# variant  quest  expected
+# starter: the code learners receive. It must fail, or the mission teaches nothing.
+starter   L2-2  fail
+starter   L2-3  fail
+# forget: does not wait for the flush. Fine on a quiet night, loses acknowledged rows in a crash.
+forget    L2-2  pass
+forget    L2-3  fail
+# resend: a failed batch takes new rows along, so deduplication never recognizes it.
+resend    L2-2  pass
+resend    L2-3  fail
+# nowindow: repeats identical batches, but the table does not remember INSERTs.
+nowindow  L2-2  pass
+nowindow  L2-3  fail
+# final: the reference solution, twice around: a quiet night right after a crash must still pass.
+final     L2-2  pass
+final     L2-3  pass
+final     L2-2  pass
+final     L2-3  pass

@@ -1,0 +1,19 @@
+# variant    quest  expected
+starter      L4-2  fail
+# noversion: a late payment beats the refund.
+noversion    L4-2  fail
+# nofinal: right after the merge only.
+nofinal      L4-2  fail
+# filterfirst: finds the old payment of a refunded order.
+filterfirst  L4-2  fail
+# version: enough for the mission, but erased emails stay in the other partition.
+version      L4-2  pass
+version      L4-3  fail
+# hidden: the same with the engine's is_deleted parameter.
+hidden       L4-3  fail
+# argmax: a different design that meets every target must pass too.
+argmax       L4-2  pass
+argmax       L4-3  pass
+# final: the reference solution.
+final        L4-2  pass
+final        L4-3  pass

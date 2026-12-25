@@ -1,0 +1,18 @@
+# variant  quest  expected
+starter     L3-2  fail
+starter     L3-3  fail
+# keyonly: reads little, but the table is as big as before.
+keyonly     L3-2  fail
+# player: the other team's order.
+player      L3-2  fail
+player      L3-3  fail
+# revenue: right for one team only.
+revenue     L3-2  pass
+revenue     L3-3  fail
+# skipindex: players are spread over too many granules for it to help.
+skipindex   L3-3  fail
+# partitions: a different design that meets every target must pass too.
+partitions  L3-3  pass
+# final: the reference solution of the boss fight. Its second order is worth more
+# disk than L3-2 allows; the reference for L3-2 is "revenue".
+final       L3-3  pass

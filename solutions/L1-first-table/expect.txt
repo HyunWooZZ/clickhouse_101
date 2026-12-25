@@ -1,0 +1,5 @@
+# variant  quest  expected
+starter  L1-2  fail
+# wrong: expects an index to find one player.
+wrong    L1-2  fail
+final    L1-2  pass

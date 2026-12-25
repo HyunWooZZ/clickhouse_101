@@ -1,0 +1,4 @@
+SELECT toDate(created_at) AS day, count() AS orders, sum(amount) AS revenue
+FROM orders
+WHERE status = 'paid'
+GROUP BY day
