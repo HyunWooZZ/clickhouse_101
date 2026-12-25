@@ -1,0 +1,86 @@
+site_name: ClickHouse Quest
+site_description: Learn ClickHouse by keeping a game studio's analytics alive through injected failures.
+site_url: https://hyunwoozz.github.io/clickhouse_101/
+repo_url: https://github.com/HyunWooZZ/clickhouse_101
+repo_name: HyunWooZZ/clickhouse_101
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+# The drawing code lives next to the pictures it makes.
+exclude_docs: |
+  *.go
+
+# With --strict, a page missing from nav or a link to a missing heading fails.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    anchors: warn
+    not_found: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - How grading works: slo.md
+  - "Act 1: One table":
+      - L1 First Table:
+          - Guide: levels/L1-first-table.md
+          - "🟢 L1-1 · Your first table": quests/L1-1.md
+          - "🔵 L1-2 · Look inside": quests/L1-2.md
+          - "🧠 L1-3 · Interview prep": quests/L1-3.md
+      - L2 Insert Night:
+          - Guide: levels/L2-insert-night.md
+          - "🟢 L2-1 · Feel the parts": quests/L2-1.md
+          - "🔵 L2-2 · Fix the inherited loader": quests/L2-2.md
+          - "💀 L2-3 · The answer that never came": quests/L2-3.md
+          - "🧠 L2-4 · Interview prep": quests/L2-4.md
+      - L3 The Slow Dashboard:
+          - Guide: levels/L3-the-slow-dashboard.md
+          - "🟢 L3-1 · See what an index skips": quests/L3-1.md
+          - "🔵 L3-2 · Make the revenue chart cheap": quests/L3-2.md
+          - "💀 L3-3 · Two teams, one table": quests/L3-3.md
+          - "🧠 L3-4 · Interview prep": quests/L3-4.md
+      - L4 The Numbers Changed:
+          - Guide: levels/L4-the-numbers-changed.md
+          - "🟢 L4-1 · Watch rows disappear": quests/L4-1.md
+          - "🔵 L4-2 · The latest row": quests/L4-2.md
+          - "💀 L4-3 · Forget me": quests/L4-3.md
+          - "🧠 L4-4 · Interview prep": quests/L4-4.md
+      - L5 Totals While You Sleep:
+          - Guide: levels/L5-totals-while-you-sleep.md
+          - "🟢 L5-1 · A view is a trigger": quests/L5-1.md
+          - "🔵 L5-2 · Totals that add up": quests/L5-2.md
+          - "💀 L5-3 · The batch that counted twice": quests/L5-3.md
+          - "🧠 L5-4 · Interview prep": quests/L5-4.md
+  - 한국어:
+      - 레벨 맵: ko/curriculum.md
+      - 설계: ko/design.md

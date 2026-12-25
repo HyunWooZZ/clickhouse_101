@@ -1,0 +1,107 @@
+id: L3
+act: 1
+title: The Slow Dashboard
+book: "Docs: Primary indexes, data types, projections"
+guide: docs/levels/L3-the-slow-dashboard.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the teams who look at the dashboard all day:
+  - A page reads only a small part of the table, however many months it holds.
+  - Every number is right.
+
+quests:
+  - id: L3-1
+    type: tutorial
+    title: See what an index skips
+    points: 10
+    goal: |
+      Ask ClickHouse how much of a table it will read before it reads it, and compare a filter that
+      follows the sorting key with one that does not. The commands are in the guide.
+    read: ["1. The primary index is sparse"]
+    predict: ["L3-1 Prediction"]
+    answer: ["L3-1 Observation"]
+
+  - id: L3-2
+    type: mission
+    title: Make the revenue chart cheap
+    points: 30
+    goal: |
+      The revenue chart shows one week of purchases, and reads far more of the table than that.
+      The table is also bigger than its data deserves. The query is not yours to change; the table is.
+    read: ["1. The primary index is sparse", "2. The order of the sorting key", "3. Types are part of the design"]
+    steps:
+      - {id: a, title: "Sort the table for the question", slos: [revenue_read_rows]}
+      - {id: b, title: "Say what the columns really hold", slos: [table_mb]}
+    predict: ["L3-2 Prediction"]
+    run:
+      kind: query
+      schema: levels/L3-the-slow-dashboard/schema.sql
+      table: game_events
+      queries:
+        - {file: levels/L3-the-slow-dashboard/queries/revenue.sql, sli: revenue_read_rows}
+      timeout: 120s
+    slos: &revenue
+      - sli: revenue_read_rows
+        op: "<="
+        target: 500000
+        unit: rows
+        why: The week holds about 350,000 purchases. Reading a little more is the price of a sparse index; reading millions is a table sorted for another question.
+      - sli: table_mb
+        op: "<="
+        target: 185
+        unit: MB
+        why: Smaller columns are read faster, cached better, and cost less to keep and copy.
+      - sli: wrong_results
+        op: "<="
+        target: 0
+        unit: queries
+        why: A fast wrong number is worse than a slow right one.
+
+  - id: L3-3
+    type: boss
+    title: Two teams, one table
+    points: 50
+    goal: |
+      Support wants a page with one player's latest events, from the same table. Sorted for finance,
+      the table makes that page read everything; sorted for support, it ruins the revenue chart.
+      Both must be cheap at once, and both queries stay as they are.
+    read: ["2. The order of the sorting key", "4. One table, two orders"]
+    predict: ["L3-3 Prediction"]
+    answer: ["L3-3 Retrospective"]
+    run:
+      kind: query
+      schema: levels/L3-the-slow-dashboard/schema.sql
+      table: game_events
+      queries:
+        - {file: levels/L3-the-slow-dashboard/queries/revenue.sql, sli: revenue_read_rows}
+        - {file: levels/L3-the-slow-dashboard/queries/player.sql, sli: player_read_rows}
+      timeout: 180s
+    slos:
+      - sli: revenue_read_rows
+        op: "<="
+        target: 500000
+        unit: rows
+        why: Helping support must not take the chart away from finance.
+      - sli: player_read_rows
+        op: "<="
+        target: 500000
+        unit: rows
+        why: A player has about 100 events. 500,000 rows leaves room for several designs, but not for a full scan.
+      - sli: table_mb
+        op: "<="
+        target: 400
+        unit: MB
+        why: You may pay for the second question with disk, once.
+      - sli: wrong_results
+        op: "<="
+        target: 0
+        unit: queries
+        why: Both teams must get the right answer.
+
+  - id: L3-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L3-4 Quiz 1", "L3-4 Quiz 2", "L3-4 Quiz 3"]

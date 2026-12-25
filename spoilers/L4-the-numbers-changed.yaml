@@ -1,0 +1,33 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L4-1:
+  review: |
+    Two rows, one row, one row. FINAL applies the merge's rule while it reads; the merge applies it on disk. Without
+    either, a query sees every version that is still there.
+
+L4-2:
+  hints:
+    - "Without more information, ReplacingMergeTree keeps the row that was inserted last. Is that the newest change here?"
+    - "The engine takes a parameter that decides which row wins: https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replacingmergetree"
+    - "For the query: either FINAL, which applies the engine's rule while reading, or argMax(status, updated_at) with GROUP BY order_id, which does it by hand. Filter on the status after that, not before."
+  review: |
+    ReplacingMergeTree(updated_at) keeps the row with the highest updated_at, whenever it arrives. The query needs FINAL
+    (or argMax), because merges have no deadline.
+
+L4-3:
+  hints:
+    - "Two problems. Which orders count is a question for the query or the engine. Where the old rows are is a question for the partitions."
+    - "Merges never cross partitions. In which partition is the payment of November, and in which the erasure of December?"
+    - "Done when: all rows of an order land in the same partition, because the partition key never changes for an order (or there are no partitions); the version column decides, so a late payment loses against the erasure; and the query leaves out rows with is_deleted = 1, by itself or through the engine's second parameter."
+  review: |
+    Partitioned by updated_at, the versions of one order lie in different partitions and never meet, so old rows with
+    the email stay forever. created_at never changes, so it is safe. The erasure must stay as a row, too: it is what
+    a late payment loses against.
+
+L4-4:
+  review: |
+    1. It rewrites the whole table every time, and between two runs the numbers are still wrong. Queries have to be right before the merge.
+    2. It must never change for a row's sorting key. Otherwise versions of the same row lie in different partitions and are never merged.
+    3. For rare corrections by hand, or to remove data now. A steady stream of changes is cheaper as INSERTs.

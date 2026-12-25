@@ -1,0 +1,115 @@
+id: L2
+act: 1
+title: Insert Night
+book: "Docs: Inserting data, asynchronous inserts, deduplication"
+guide: docs/levels/L2-insert-night.md
+notes: NOTES.md
+
+sla: |
+  Our promise to analytics, who settle payments from this table every morning:
+  - Every event a game server hands over is in game_events exactly once. None missing, none doubled.
+  - The table is never more than 30 seconds behind the game, even when ClickHouse restarts.
+
+quests:
+  - id: L2-1
+    type: tutorial
+    title: Feel the parts
+    points: 10
+    goal: |
+      Insert the same rows one by one, asynchronously, and as one batch, and compare how long each
+      takes and how many parts it makes. The commands are in the guide.
+    read: ["1. Every INSERT makes a part"]
+    predict: ["L2-1 Prediction"]
+    answer: ["L2-1 Observation"]
+
+  - id: L2-2
+    type: mission
+    title: Fix the inherited loader
+    points: 30
+    goal: |
+      The loader troubles ClickHouse and loses events even on a quiet night: normal traffic and no
+      failures. Every event must reach the table within seconds, without drowning the server in parts.
+    read: ["1. Every INSERT makes a part", "2. Who does the batching?"]
+    steps:
+      - {id: a, title: "Fewer, bigger INSERTs", slos: [inserted_parts]}
+      - {id: b, title: "Leave nothing behind when the night ends", slos: [lost_rows]}
+    predict: ["L2-2 Prediction"]
+    run:
+      kind: load
+      program: ./levels/L2-insert-night/loader
+      schema: levels/L2-insert-night/schema.sql
+      table: game_events
+      # Not a multiple of a round batch size, so the last batch is a partial one.
+      events: 60007
+      rate: 4000
+      seed: 7
+      timeout: 60s
+    slos:
+      - sli: inserted_parts
+        op: "<="
+        target: 100
+        unit: parts
+        why: The server has to merge every part again. A few per second is healthy; hundreds end in "Too many parts".
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The SLA says none missing.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The SLA says exactly once. A purchase counted twice breaks settlement.
+      - sli: max_staleness_seconds
+        op: "<="
+        target: 5
+        unit: s
+        why: On a normal night we must be far better than the 30 s SLA, so there is budget left for bad ones.
+
+  - id: L2-3
+    type: boss
+    title: The answer that never came
+    points: 50
+    goal: |
+      Same loader, harder night. The network loses the answers to some INSERTs, and in the middle of
+      the traffic ClickHouse crashes with SIGKILL, right after it told the loader that a batch was in.
+      It restarts a few seconds later. The table must still hold every event exactly once.
+    read: ["3. What does OK mean?", "4. A retry must look like the first try"]
+    predict: ["L2-3 Prediction"]
+    answer: ["L2-3 Retrospective"]
+    run:
+      kind: load
+      program: ./levels/L2-insert-night/loader
+      schema: levels/L2-insert-night/schema.sql
+      table: game_events
+      events: 80003
+      rate: 4000
+      seed: 11
+      timeout: 90s
+    chaos:
+      - {at: 4s, action: drop_answers, count: 2}
+      - {at: 8s, action: kill_server, for: 3s}
+      - {at: 15s, action: drop_answers, count: 1}
+    slos:
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: What ClickHouse acknowledged must survive a crash, and what it did not must be sent again.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: Sending a batch again must not store it twice.
+      - sli: max_staleness_seconds
+        op: "<="
+        target: 30
+        unit: s
+        why: The SLA's 30 seconds, crash and restart included.
+
+  - id: L2-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L2-4 Quiz 1", "L2-4 Quiz 2", "L2-4 Quiz 3"]

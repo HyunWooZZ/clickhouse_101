@@ -1,0 +1,96 @@
+id: L4
+act: 1
+title: The Numbers Changed
+book: "Docs: ReplacingMergeTree, FINAL"
+guide: docs/levels/L4-the-numbers-changed.md
+notes: NOTES.md
+
+sla: |
+  Our promise to finance and to our players:
+  - Revenue per day always follows the newest change of every order, in whatever order changes arrive.
+  - When a player asks us to erase an order, their data is gone from the table after the next merge.
+
+quests:
+  - id: L4-1
+    type: tutorial
+    title: Watch rows disappear
+    points: 10
+    goal: |
+      Insert two versions of a row, read them with and without FINAL, then force a merge and read
+      again. The commands are in the guide.
+    read: ["1. An update is a new row"]
+    predict: ["L4-1 Prediction"]
+    answer: ["L4-1 Observation"]
+
+  - id: L4-2
+    type: mission
+    title: The latest row
+    points: 30
+    goal: |
+      Orders are placed, paid, and some are refunded. Every change is a new row, and some payments
+      arrive days after the refund they belong before. The revenue per day must be right the moment
+      the rows are in, and stay right after ClickHouse merged them.
+    read: ["1. An update is a new row", "2. The latest by what?", "3. Reading before the merge"]
+    steps:
+      - {id: a, title: "Keep the right row", slos: [wrong_days_after_merge]}
+      - {id: b, title: "Do not wait for merges", slos: [wrong_days_at_once]}
+    predict: ["L4-2 Prediction"]
+    run:
+      kind: changes
+      schema: levels/L4-the-numbers-changed/schema.sql
+      totals: levels/L4-the-numbers-changed/revenue.sql
+      table: orders
+      timeout: 60s
+    slos:
+      - sli: wrong_days_at_once
+        op: "<="
+        target: 0
+        unit: days
+        why: Merges come when they come. Finance reads the table before them, too.
+      - sli: wrong_days_after_merge
+        op: "<="
+        target: 0
+        unit: days
+        why: If the wrong row survives the merge, the right one is gone for good.
+
+  - id: L4-3
+    type: boss
+    title: Forget me
+    points: 50
+    goal: |
+      Some players ask to erase an order. That arrives as one more change: is_deleted is 1 and the
+      email is empty. Erased orders must not count, and after the merges no row of theirs may still
+      hold the email. Late payments keep arriving, also for orders that are already erased.
+    read: ["2. The latest by what?", "4. Rows that never meet"]
+    predict: ["L4-3 Prediction"]
+    answer: ["L4-3 Retrospective"]
+    run:
+      kind: changes
+      schema: levels/L4-the-numbers-changed/schema.sql
+      totals: levels/L4-the-numbers-changed/revenue.sql
+      table: orders
+      erase: true
+      timeout: 60s
+    slos:
+      - sli: wrong_days_at_once
+        op: "<="
+        target: 0
+        unit: days
+        why: An erased order must stop counting at once, not at the next merge.
+      - sli: wrong_days_after_merge
+        op: "<="
+        target: 0
+        unit: days
+        why: A late payment must not bring an erased order back.
+      - sli: leftover_emails
+        op: "<="
+        target: 0
+        unit: rows
+        why: Hiding a row from queries is not erasing it.
+
+  - id: L4-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L4-4 Quiz 1", "L4-4 Quiz 2", "L4-4 Quiz 3"]

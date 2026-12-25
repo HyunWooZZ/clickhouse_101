@@ -1,0 +1,54 @@
+<!-- The lab's ClickHouse server. quest writes this file to .quest/server/ and
+     fills in the {{...}} parts; change internal/lab/config.xml instead. -->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+        <log>{{dir}}/server.log</log>
+        <errorlog>{{dir}}/server.err.log</errorlog>
+        <size>20M</size>
+        <count>2</count>
+    </logger>
+    <listen_host>127.0.0.1</listen_host>
+    <interserver_http_host>127.0.0.1</interserver_http_host>
+    <http_port>{{http_port}}</http_port>
+    <tcp_port>{{tcp_port}}</tcp_port>
+    <path>{{dir}}/data/</path>
+    <tmp_path>{{dir}}/tmp/</tmp_path>
+    <timezone>UTC</timezone>
+    <!-- A stopping server waits this long for open connections (30 s by default). -->
+    <shutdown_wait_unfinished>2</shutdown_wait_unfinished>
+
+    <!-- Small enough for a laptop or a Codespace next to an editor. -->
+    <max_server_memory_usage>2000000000</max_server_memory_usage>
+    <mark_cache_size>67108864</mark_cache_size>
+
+    <!-- Merged parts normally stay on disk for 8 minutes. Quests make many
+         small parts, so drop them sooner. -->
+    <merge_tree>
+        <old_parts_lifetime>30</old_parts_lifetime>
+    </merge_tree>
+
+    <!-- The referee reads what a run cost from these. -->
+    <query_log>
+        <database>system</database>
+        <table>query_log</table>
+        <flush_interval_milliseconds>1000</flush_interval_milliseconds>
+    </query_log>
+    <part_log>
+        <database>system</database>
+        <table>part_log</table>
+        <flush_interval_milliseconds>1000</flush_interval_milliseconds>
+    </part_log>
+
+    <users>
+        <default>
+            <password></password>
+            <networks><ip>127.0.0.1</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <access_management>1</access_management>
+        </default>
+    </users>
+    <profiles><default><max_threads>4</max_threads></default></profiles>
+    <quotas><default></default></quotas>
+</clickhouse>

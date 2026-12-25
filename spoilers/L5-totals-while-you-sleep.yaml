@@ -1,0 +1,33 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L5-1:
+  review: |
+    500. A materialized view is a trigger on INSERT: it sees the rows of each INSERT and nothing that was there before.
+    Old rows need an INSERT INTO ... SELECT of your own (a backfill), and rows that arrive meanwhile must not be counted twice.
+
+L5-2:
+  hints:
+    - "Look at the totals table itself: SELECT * FROM studio.revenue ORDER BY slot, platform. How many rows does one slot have, and which query would make one number of them?"
+    - "Adding up purchases works. Adding up buyers does not: which players are behind each number is gone. ClickHouse can store the unfinished state of an aggregate: https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/aggregatingmergetree"
+    - "Every aggregate function has a pair for this: uniqExactState makes the state in the view, uniqExactMerge finishes it in the query. The column's type is AggregateFunction(uniqExact, String). For sums, SimpleAggregateFunction(sum, ...) or plain numbers are enough."
+  review: |
+    SummingMergeTree and AggregatingMergeTree add up only when parts merge, at a time nobody promises. So a query always
+    aggregates again: sum(...) and uniqExactMerge(...) with GROUP BY. Different buyers need a state, not a number.
+
+L5-3:
+  hints:
+    - "The events are right and the totals are not. Which of the two tables remembers earlier INSERTs?"
+    - "A view writes into a table of its own, and that table decides by itself whether it has seen a block. What did you set on game_events in L2 to make it remember? https://clickhouse.com/docs/concepts/features/operations/insert/deduplicating-inserts-on-retries"
+    - "Done when: the totals table has a deduplication window as large as that of game_events. Check it by hand: run the same INSERT with fixed rows twice, and compare both tables."
+  review: |
+    ClickHouse skips a repeated block in game_events, but still runs the view, because the first try may have failed in
+    between. The view's table needs its own deduplication window to recognize the block. It goes by the INSERT the rows
+    came from, not by the totals, so two different batches with equal totals both count.
+
+L5-4:
+  review: |
+    1. At every INSERT into the source table, on the rows of that INSERT only.
+    2. Two batches can share buyers. Store the state (uniqExactState, or uniqState if an estimate will do) and finish it when you read.
+    3. Pick a moment in the near future, create the view for rows from then on, and backfill the rows before it afterwards. Or fill a new table and swap it in.

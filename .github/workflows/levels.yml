@@ -1,0 +1,89 @@
+# Plays levels against a real ClickHouse server and checks that starter code
+# and wrong variants fail and reference solutions pass.
+#
+# Every level is played on every change: each is one job of a few minutes. Once
+# that gets slow, pick levels by what changed, as Kafka Quest does.
+name: levels
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request makes its running check obsolete.
+concurrency:
+  group: levels-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      levels: ${{ steps.list.outputs.levels }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v5
+      - run: make tools
+      - name: Vet and unit tests
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; echo "::error::run gofmt"; exit 1; }
+          make test
+      - name: Tutorial commands in the guides
+        run: |
+          go build -o bin/quest ./cmd/quest
+          scripts/check-guides.sh
+      - name: Lint shell scripts
+        run: shellcheck -S warning scripts/*.sh
+      - name: List levels
+        id: list
+        run: |
+          dirs=(levels/*/)
+          echo "levels=$(printf '%s\n' "${dirs[@]}" | xargs -n1 basename | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: test
+    name: verify (${{ matrix.level }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        level: ${{ fromJSON(needs.test.outputs.levels) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reference solutions live on the `solutions` branch, out of the
+      # learner's way, unless this commit still carries them.
+      - name: Fetch reference solutions
+        run: |
+          [ -d solutions ] && exit 0
+          git fetch --depth=1 origin solutions
+          git checkout FETCH_HEAD -- solutions
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v5
+      - run: make tools build
+      - run: bin/quest doctor && bin/quest down
+      - name: Verify ${{ matrix.level }}
+        env:
+          JOBS: "2"
+          LEVEL: ${{ matrix.level }}
+        run: scripts/verify-level.sh "$LEVEL"

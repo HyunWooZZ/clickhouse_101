@@ -1,0 +1,63 @@
+id: L1
+act: 1
+title: First Table
+book: "Docs: MergeTree, parts, primary indexes"
+guide: docs/levels/L1-first-table.md
+notes: NOTES.md
+
+sla: |
+  No promise to anybody yet. This level makes you able to give one:
+  - You can say how a table is stored, and what a query will read, before you run it.
+
+quests:
+  - id: L1-1
+    type: tutorial
+    title: Your first table
+    points: 10
+    goal: |
+      Create a MergeTree table, insert into it twice, and find out what ClickHouse wrote to disk.
+      The commands are in the guide.
+    read: ["1. Columns, not rows", "2. Parts"]
+    predict: ["L1-1 Prediction"]
+    answer: ["L1-1 Observation"]
+
+  - id: L1-2
+    type: mission
+    title: Look inside
+    points: 30
+    goal: |
+      Operations hands you a table with a month of events, lab.game_events, and no documentation.
+      Find out how it is stored and what two typical queries read, using only what ClickHouse says
+      about itself. The first check makes the table.
+    read: ["3. Granules and the sorting key", "4. ClickHouse describes itself"]
+    predict: ["L1-2 Prediction"]
+    answer: ["L1-2 Answers"]
+    run:
+      kind: answers
+      timeout: 120s
+      answers:
+        - key: sorting_key
+          sql: SELECT sorting_key FROM system.tables WHERE database = 'lab' AND name = 'game_events'
+        - key: biggest_column
+          sql: SELECT name FROM system.columns WHERE database = 'lab' AND table = 'game_events' ORDER BY data_compressed_bytes DESC LIMIT 1
+        - key: day_granules
+          sql: |
+            SELECT extract(explain, 'Granules: ([0-9]+)/') FROM (EXPLAIN indexes = 1 SELECT count(player_id) FROM lab.game_events WHERE event_time >= '2026-11-10 00:00:00' AND event_time < '2026-11-11 00:00:00')
+            WHERE match(explain, 'Granules: [0-9]+/') LIMIT 1
+        - key: player_granules
+          sql: |
+            SELECT extract(explain, 'Granules: ([0-9]+)/') FROM (EXPLAIN indexes = 1 SELECT count(event_time) FROM lab.game_events WHERE player_id = 'p0004242')
+            WHERE match(explain, 'Granules: [0-9]+/') LIMIT 1
+    slos:
+      - sli: wrong_answers
+        op: "<="
+        target: 0
+        unit: answers
+        why: The next levels build on reading these numbers.
+
+  - id: L1-3
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L1-3 Quiz 1", "L1-3 Quiz 2", "L1-3 Quiz 3"]

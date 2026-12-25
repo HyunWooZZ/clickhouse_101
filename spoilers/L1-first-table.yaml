@@ -1,0 +1,25 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L1-1:
+  review: |
+    Every INSERT wrote a directory of its own, a part, and OPTIMIZE made one of them. The old parts stay on disk for a
+    short while, marked inactive.
+
+L1-2:
+  hints:
+    - "ClickHouse keeps its own description in tables of the database system. Which of them know about tables, and which about columns?"
+    - "SHOW CREATE TABLE lab.game_events says how it is sorted. system.columns has data_compressed_bytes: https://clickhouse.com/docs/reference/system-tables/columns"
+    - "EXPLAIN indexes = 1 in front of a query says how many granules it would read, without running it. Use a query that really needs the rows, such as SELECT count(player_id) ... WHERE event_time >= ... AND event_time < ...: one day has two ends."
+  review: |
+    player_id takes the most space, although event_id has more different values: event IDs count up, so neighbors look
+    alike and compress well, while players come in random order. What lies next to what decides how a column compresses.
+    One day follows the sorting key and needs about 1 in 30
+    granules. One player does not, so ClickHouse has to read them all.
+
+L1-3:
+  review: |
+    1. Each column is stored by itself, so a query reads only the columns it names. A single row lies scattered over all of them.
+    2. No. It decides the order on disk, and so what a query can skip. ClickHouse does not reject duplicates.
+    3. A part is what one INSERT or merge wrote. A partition is a group of parts with the same partition key, which are only merged with each other.

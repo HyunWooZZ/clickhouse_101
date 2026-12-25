@@ -1,0 +1,29 @@
+{
+  "name": "ClickHouse Quest",
+  "image": "mcr.microsoft.com/devcontainers/go:2-1.26-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "25",
+      "jdkDistro": "tem",
+      "installGradle": "false"
+    }
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "remoteEnv": {
+    "PATH": "${containerWorkspaceFolder}/bin:${containerEnv:PATH}"
+  },
+  "postCreateCommand": "make tools build",
+  "postStartCommand": "bin/quest up",
+  "customizations": {
+    "vscode": {
+      "extensions": ["golang.go", "redhat.java", "vscjava.vscode-gradle"],
+      "settings": {
+        "chat.disableAIFeatures": true,
+        "github.copilot.enable": { "*": false }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+.DS_Store
+bin/
+.quest/
+# The learner's record. `quest save` commits it on purpose (git add -f), for
+# pushing to the learner's own repository; it never belongs in the course.
+record/
+# Reference solutions live on the `solutions` branch. To verify a level here:
+#   git restore --source=origin/solutions --worktree -- solutions
+/solutions/
+
+# Gradle
+.gradle/
+.kotlin/
+build/

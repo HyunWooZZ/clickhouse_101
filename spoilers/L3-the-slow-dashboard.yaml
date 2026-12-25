@@ -1,0 +1,34 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L3-1:
+  review: |
+    The index has one entry per granule of 8,192 rows. A filter on the sorting key picks a few granules by binary
+    search. Any other filter has nothing to search, so ClickHouse reads every granule and drops rows afterwards.
+
+L3-2:
+  hints:
+    - "The chart filters by two columns. One is compared with =, the other with a range. After sorting by time, where are the purchases of one week? And after sorting by type first?"
+    - "How to choose a sorting key: https://clickhouse.com/docs/concepts/best-practices/choosing-a-primary-key. For the types, count the values: SELECT uniq(platform), countIf(platform IS NULL) FROM lab.game_events."
+    - "Equality first, then the range: the rows the chart wants lie next to each other. For the columns: LowCardinality for a handful of values, no Nullable where nothing is ever missing, and an integer no bigger than its values need."
+  review: |
+    With ORDER BY (event_type, event_time) the purchases of one week are one stretch of the table, so the chart reads
+    little more than its own rows. Nullable stores an extra column of flags and can switch optimizations off; a default
+    value such as '' or 0 usually says the same.
+
+L3-3:
+  hints:
+    - "The rows can lie on disk in only one order. What could you store so that a second order exists?"
+    - "Read about projections: https://clickhouse.com/docs/concepts/features/projections/projections. EXPLAIN indexes = 1 shows whether a query uses yours."
+    - "Ideas, with what each costs. (1) A projection with all columns in the other order: every INSERT and merge writes the data twice, and queries find it on their own. (2) Partitions by week, and a sorting key that starts with few values and goes on with the player: no second copy, but every query opens several places, and too many partitions hurt. (3) A skipping index on player_id: cheap, but think about how a player's events are spread over the granules."
+  review: |
+    A projection keeps a second order of the rows inside the same table; ClickHouse picks it when it reads less, so the
+    queries stay as they are. It costs disk and write work. A skipping index does not help here: with 100,000 players
+    whose events spread over the whole month, too many granules hold at least one of them.
+
+L3-4:
+  review: |
+    1. The index points at granules, not rows, so it stays small enough to live in memory. Reading 8,192 rows of a few compressed columns costs next to nothing.
+    2. Later columns only help while the ones before them repeat. After a column with millions of values, the next ones are practically unsorted.
+    3. A second file of flags per column, read with every query. Usually a default value such as '' or 0, unless "unknown" and "empty" really mean different things.

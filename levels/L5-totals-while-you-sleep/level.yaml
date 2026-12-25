@@ -1,0 +1,125 @@
+id: L5
+act: 1
+title: Totals While You Sleep
+book: "Docs: Materialized views, AggregatingMergeTree"
+guide: docs/levels/L5-totals-while-you-sleep.md
+notes: NOTES.md
+
+sla: |
+  Our promise to finance, who watch the live revenue during Event Night:
+  - Every ten-second slot shows exactly the purchases, revenue, and buyers that the events say.
+  - The dashboard reads totals, not events, so it stays cheap however long the night is.
+
+quests:
+  - id: L5-1
+    type: tutorial
+    title: A view is a trigger
+    points: 10
+    goal: |
+      Create a materialized view next to a table that already holds rows, insert more, and compare
+      what the view's table holds with what you expected. The commands are in the guide.
+    read: ["1. A materialized view sees INSERTs, not tables"]
+    predict: ["L5-1 Prediction"]
+    answer: ["L5-1 Observation"]
+
+  - id: L5-2
+    type: mission
+    title: Totals that add up
+    points: 30
+    goal: |
+      The live revenue disagrees with the events, and the number of buyers is too high as well.
+      The loader is fine and stores every event once. Fix the totals table, the view, and the
+      dashboard's query. The dashboard must keep reading totals instead of events.
+    read: ["2. Totals are finished when you read them", "3. Some numbers cannot be added up"]
+    steps:
+      - {id: a, title: "Read totals the way they are stored", slos: [wrong_revenue]}
+      - {id: b, title: "Count every buyer once", slos: [wrong_buyers]}
+    predict: ["L5-2 Prediction"]
+    run:
+      kind: load
+      schema: levels/L5-totals-while-you-sleep/schema.sql
+      totals: levels/L5-totals-while-you-sleep/totals.sql
+      table: game_events
+      events: 60000
+      rate: 4000
+      seed: 51
+      timeout: 60s
+    slos:
+      - sli: wrong_revenue
+        op: "<="
+        target: 0
+        unit: slots
+        why: Finance compares these numbers with the payment provider's.
+      - sli: wrong_buyers
+        op: "<="
+        target: 0
+        unit: slots
+        why: The number of buyers decides whether an event is repeated.
+      - sli: totals_read_rows
+        op: "<="
+        target: 2000
+        unit: rows
+        why: The dashboard refreshes every second for many people. Going back to the events would read all of them each time.
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The events are the truth the totals are compared with.
+
+  - id: L5-3
+    type: boss
+    title: The batch that counted twice
+    points: 50
+    goal: |
+      Same totals, harder night. The network loses the answers to some INSERTs, so the loader sends
+      the same batches again, and in between ClickHouse crashes and restarts. The events survive all
+      of it, exactly once. The totals must too.
+    read: ["4. A repeated INSERT reaches the view too"]
+    predict: ["L5-3 Prediction"]
+    answer: ["L5-3 Retrospective"]
+    run:
+      kind: load
+      schema: levels/L5-totals-while-you-sleep/schema.sql
+      totals: levels/L5-totals-while-you-sleep/totals.sql
+      table: game_events
+      events: 80000
+      rate: 4000
+      seed: 53
+      timeout: 90s
+    chaos:
+      - {at: 4s, action: drop_answers, count: 2}
+      - {at: 9s, action: kill_server, for: 2s}
+      - {at: 15s, action: drop_answers, count: 1}
+    slos:
+      - sli: wrong_revenue
+        op: "<="
+        target: 0
+        unit: slots
+        why: A batch that was sent twice was still bought once.
+      - sli: wrong_buyers
+        op: "<="
+        target: 0
+        unit: slots
+        why: The number of buyers must hold on a bad night too.
+      - sli: totals_read_rows
+        op: "<="
+        target: 2000
+        unit: rows
+        why: A bad night is no reason to read all events again.
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The events are the truth the totals are compared with.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The events themselves must stay exactly once.
+
+  - id: L5-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L5-4 Quiz 1", "L5-4 Quiz 2", "L5-4 Quiz 3"]

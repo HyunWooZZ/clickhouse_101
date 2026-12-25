@@ -1,0 +1,35 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L2-1:
+  review: |
+    A synchronous INSERT costs about the same whether it carries one row or thousands, and always makes a part.
+    Asynchronous INSERTs share parts, but only when many clients insert at once: a single client that waits for
+    each answer just waits longer. One INSERT for all rows wins by far.
+
+L2-2:
+  hints:
+    - "Count: 4,000 events a second, 10 per INSERT. How many INSERTs is that, and what does the table's staleness target allow you instead?"
+    - "Two things can close a batch: it is big enough, or it is old enough. ClickHouse's advice on batch sizes: https://clickhouse.com/docs/concepts/best-practices/selecting-an-insert-strategy"
+    - "Look at main after the loop: the list may still hold rows. And what does the process tell its scheduler if storing them fails?"
+  review: |
+    One INSERT per second holds 4,000 rows here and makes about 15 parts instead of 6,000. The rows still in the
+    list when the game ends need one last INSERT. The exit code is the only way a scheduler learns that a run failed.
+
+L2-3:
+  hints:
+    - "Two different questions. Was the batch safe when ClickHouse said OK? And if no answer came, was it stored or not? The loader cannot know the second one, so sending the batch again must be harmless."
+    - "ClickHouse recognizes a repeated INSERT by its block: the same rows in the same order, or the same insert_deduplication_token. What does the previous owner's list look like at the second try? https://clickhouse.com/docs/concepts/features/operations/insert/deduplicating-inserts-on-retries"
+    - "A plain MergeTree table remembers no earlier INSERTs unless you tell it how many: look for deduplication among the MergeTree settings. Replicated tables do by default."
+    - "Last resort, the contract. Done when: an INSERT returns OK only once its rows are on disk (no wait_for_async_insert=0); a batch, once sent, never changes and is sent again, with a pause, until it is acknowledged; new events wait in the next batch; the table remembers more INSERTs than you could have in flight; and the process exits non-zero if it gives up."
+  review: |
+    "No answer" does not mean "not stored". So a retry has to be idempotent: the identical batch (or the same token),
+    against a table with a deduplication window. Merging failed rows into the next batch makes a new block that
+    ClickHouse has never seen. And OK from wait_for_async_insert=0 only means "in memory": a crash loses it.
+
+L2-4:
+  review: |
+    1. No. OK means the server put the rows into a buffer in memory. A crash before the flush loses them, and errors in the data are never reported.
+    2. It notices an identical block, or a repeated insert_deduplication_token, within the table's deduplication window. It does not if the rows are split or ordered differently (without a token), if the window has moved on, or if a plain MergeTree table has no window.
+    3. When many clients each send little and cannot batch themselves, such as agents or serverless functions. Keep wait_for_async_insert=1.
