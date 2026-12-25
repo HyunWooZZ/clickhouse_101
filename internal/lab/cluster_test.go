@@ -44,7 +44,17 @@ func TestCluster(t *testing.T) {
 	if err := two.WaitKeeper(ctx); err != nil {
 		t.Fatal(err)
 	}
-	do(two, "INSERT INTO default.t VALUES (2)", quorum)
+	// While the servers that are left register with Keeper again, one may refuse
+	// an INSERT. Like the quests' loader, send the same rows until it takes them.
+	for end := time.Now().Add(15 * time.Second); ; time.Sleep(200 * time.Millisecond) {
+		_, err := two.Query(ctx, "INSERT INTO default.t VALUES (2)", quorum)
+		if err == nil {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatalf("no INSERT works with two of three servers: %v", err)
+		}
+	}
 	do(three, "SYSTEM SYNC REPLICA default.t", nil)
 	if got := do(three, "SELECT groupArray(n) FROM (SELECT n FROM default.t ORDER BY n)", nil); got != "[1,2]" {
 		t.Errorf("server 3 has %s after server 1 was lost, want [1,2]", got)
