@@ -224,6 +224,17 @@ func (s *Server) stopping(pid int) bool {
 // Running reports whether the lab's server process exists.
 func (s *Server) Running() bool { return s.pid() != 0 }
 
+// MemoryMB returns how much memory the server's process takes, or 0 if it is
+// not running.
+func (s *Server) MemoryMB() int {
+	out, err := exec.Command("ps", "-o", "rss=", "-p", strconv.Itoa(s.pid())).Output()
+	if err != nil {
+		return 0
+	}
+	kb, _ := strconv.Atoi(strings.TrimSpace(string(out)))
+	return kb / 1024
+}
+
 // pid returns the server's process ID, or 0 if it is not running.
 func (s *Server) pid() int {
 	b, err := os.ReadFile(s.pidPath())

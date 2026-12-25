@@ -38,8 +38,8 @@ func Doctor(ctx context.Context, s *lab.Server) []Check {
 	server := Check{Name: "server", OK: true, Detail: "answers at " + s.URL(), Fix: "look at .quest/server/server.err.log, then `quest down` and `quest up`"}
 	if err := s.Start(ctx); err != nil {
 		server.OK, server.Detail = false, err.Error()
-	} else if mb, err := s.Query(ctx, "SELECT toUInt32(value / 1e6) FROM system.asynchronous_metrics WHERE metric = 'MemoryResident'", nil); err == nil && mb != "" {
-		server.Detail += ", with " + mb + " MB of memory"
+	} else {
+		server.Detail += fmt.Sprintf(", with %d MB of memory", s.MemoryMB())
 	}
 	return append(checks, server)
 }
