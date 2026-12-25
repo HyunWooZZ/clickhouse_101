@@ -56,6 +56,16 @@
         <table>part_log</table>
         <flush_interval_milliseconds>1000</flush_interval_milliseconds>
     </part_log>
+    <!-- Who logged in, and who tried to (L14). -->
+    <session_log>
+        <database>system</database>
+        <table>session_log</table>
+        <flush_interval_milliseconds>1000</flush_interval_milliseconds>
+    </session_log>
+
+    <!-- Where CREATE USER, CREATE ROLE, and the like are kept. Without it, only
+         the users of this file exist. -->
+    <access_control_path>{{dir}}/access/</access_control_path>
 
     {{cluster}}
 

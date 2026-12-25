@@ -1,0 +1,109 @@
+id: L14
+act: 4
+title: Who May See What
+book: "Docs: Access control and account management"
+guide: docs/levels/L14-who-may-see-what.md
+notes: NOTES.md
+
+sla: |
+  Our promise to every player, and to the law:
+  - Only somebody who needs an e-mail address for their work can read it.
+  - Whoever leaves the studio is out on the same day, and stays out.
+  - We can say who read what, and since when.
+
+quests:
+  - id: L14-1
+    type: tutorial
+    title: A role, an account, a refusal
+    points: 10
+    goal: |
+      Make an account that may do nothing. Give it a role, and the role two columns of a table. Then
+      try to get the third column out, and find your tries in the log. The commands are in the guide.
+    read: ["1. Nothing is allowed until somebody grants it", "2. Roles, and which of them are on"]
+    predict: ["L14-1 Prediction"]
+    answer: ["L14-1 Observation"]
+
+  - id: L14-2
+    type: mission
+    title: Enough, and nothing more
+    points: 30
+    goal: |
+      Five accounts share one database with players and their e-mail addresses. The grants we inherited
+      give each of them too much. Write them again. Next week the studio adds a table and a column with
+      e-mail addresses that you have not seen, and your grants have to be right for those, too.
+    read: ["1. Nothing is allowed until somebody grants it", "3. Row policies: the same table, fewer rows", "4. A view can have rights of its own"]
+    steps:
+      - {id: a, title: "Analysts: everything about play, nothing that is an address", slos: [email_leaks]}
+      - {id: b, title: "The manager of Korea: one country", slos: [foreign_rows]}
+      - {id: c, title: "Two programs: their one job", slos: [extra_rights]}
+    predict: ["L14-2 Prediction"]
+    run:
+      kind: access
+      files: {access: levels/L14-who-may-see-what/access.sql}
+      timeout: 90s
+    slos:
+      - sli: email_leaks
+        op: "<="
+        target: 0
+        unit: queries
+        why: An address that was read once cannot be taken back.
+      - sli: foreign_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The contracts of the other countries forbid it.
+      - sli: extra_rights
+        op: "<="
+        target: 0
+        unit: rights
+        why: A program's password is in a file somewhere. Whoever finds it can do all that the program can.
+      - sli: refused_work
+        op: "<="
+        target: 0
+        unit: jobs
+        why: People who cannot work ask for more rights, and get too many.
+
+  - id: L14-3
+    type: boss
+    title: A bad Monday
+    points: 50
+    goal: |
+      Mira left the studio on Friday, and a password of ours is on a public web page. Lock out both, while
+      the loader, the support tool, and the others go on working. Then tell the lawyers who got e-mail
+      addresses over the weekend. The runbook and the query we inherited do neither.
+    read: ["4. A view can have rights of its own", "5. A password is checked at the door", "6. The log knows who read what"]
+    predict: ["L14-3 Prediction"]
+    answer: ["L14-3 Retrospective"]
+    run:
+      kind: lockout
+      runbook: levels/L14-who-may-see-what/lockout.sh
+      files: {audit: levels/L14-who-may-see-what/audit.sql}
+      timeout: 180s
+    slos:
+      - sli: open_doors
+        op: "<="
+        target: 0
+        unit: ways in
+        why: One way in is all that anybody needs.
+      - sli: refused_requests
+        op: "<="
+        target: 0
+        unit: requests
+        why: A player who waits for an answer does not care about our Monday.
+      - sli: wrong_totals
+        op: "<="
+        target: 0
+        unit: countries
+        why: Finance reads the revenue at noon.
+      - sli: wrong_audit_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: We have 72 hours to tell the players, and must not accuse a colleague who did nothing.
+
+  - id: L14-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L14-4 Quiz 1", "L14-4 Quiz 2", "L14-4 Quiz 3"]
