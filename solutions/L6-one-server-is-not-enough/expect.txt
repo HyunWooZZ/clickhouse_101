@@ -1,0 +1,21 @@
+# variant  quest  expected
+# starter: the code learners receive. ON CLUSTER makes three tables, and nobody copies rows.
+starter    L6-2  fail
+starter    L6-3  fail
+# ownpath: replicated in name only. Every server has a Keeper path of its own.
+ownpath    L6-2  fail
+# noquorum: replicated, but OK means one copy. The batch on the lost disk is gone.
+noquorum   L6-2  pass
+noquorum   L6-3  fail
+# norunbook: safe INSERTs, but the new server never gets its table.
+norunbook  L6-3  fail
+# allquorum: waits for all three servers, so one lost server stops the night.
+allquorum  L6-3  fail
+# defaults: another right design. The server's own path with the table's UUID, and quorum 'auto'.
+defaults   L6-2  pass
+defaults   L6-3  pass
+# final: the reference solution, twice around.
+final      L6-2  pass
+final      L6-3  pass
+final      L6-2  pass
+final      L6-3  pass
