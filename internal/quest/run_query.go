@@ -152,7 +152,7 @@ func (r *Runner) costOf(ctx context.Context, sql string) (result string, c query
 	if result, err = r.Server.Query(ctx, sql, settings); err != nil {
 		return "", c, err
 	}
-	if _, err := r.Server.Query(ctx, "SYSTEM FLUSH LOGS query_log", nil); err != nil {
+	if err := queryLogged(ctx, r.Server, id); err != nil {
 		return "", c, err
 	}
 	out, err := r.Server.Query(ctx, "SELECT read_rows, read_bytes, query_duration_ms FROM system.query_log WHERE type = 'QueryFinish' AND query_id = '"+id+"'", nil)
@@ -165,6 +165,30 @@ func (r *Runner) costOf(ctx context.Context, sql string) (result string, c query
 	}
 	c.took = time.Duration(ms) * time.Millisecond
 	return result, c, nil
+}
+
+// queryLogged returns once s has written down that the query id is over. The
+// server does that after it has sent the last of the answer, so somebody who
+// looks right away may be too early.
+func queryLogged(ctx context.Context, s *lab.Server, id string) error {
+	for end := time.Now().Add(10 * time.Second); ; {
+		if _, err := s.Query(ctx, "SYSTEM FLUSH LOGS query_log", nil); err != nil {
+			return err
+		}
+		out, err := s.Query(ctx, "SELECT count() FROM system.query_log WHERE type != 'QueryStart' AND query_id = '"+id+"'", nil)
+		if err != nil {
+			return err
+		}
+		if out != "0" {
+			return nil
+		}
+		if time.Now().After(end) {
+			return fmt.Errorf("query_log has no line for the end of %s", id)
+		}
+		if err := sleep(ctx, 20*time.Millisecond); err != nil {
+			return err
+		}
+	}
 }
 
 // sameRows compares two TSV results without regard to the order of rows.

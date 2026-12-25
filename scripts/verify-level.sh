@@ -31,7 +31,7 @@ SOL_DIR="$ROOT/solutions/$LEVEL"
 WORK="$ROOT/.quest/verify/$LEVEL"
 cd "$ROOT"
 if [[ ! -f "$SOL_DIR/expect.txt" ]]; then
-  echo "::error::no solutions/$LEVEL/expect.txt. Reference solutions live on the solutions branch: git restore --source=origin/solutions --worktree -- solutions"
+  echo "::error::no solutions/$LEVEL/expect.txt. Fetch the reference solutions first: scripts/fetch-solutions.sh"
   exit 1
 fi
 

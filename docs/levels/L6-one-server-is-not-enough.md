@@ -137,6 +137,8 @@ bash levels/L6-one-server-is-not-enough/replace.sh
 
 If the server comes back with its disk, it does not put the part back either. It moves it aside, as `noquorum_all_...` in `system.detached_parts`. An operator who knows this can save the rows: rename the part's directory in `detached/` to the name without `noquorum_`, and run `ALTER TABLE ... ATTACH PART '...'`. If the disk is gone, so are the rows.
 
+This is a known bug, [#136103](https://github.com/ClickHouse/ClickHouse/issues/136103). [The fix](https://github.com/ClickHouse/ClickHouse/pull/141536) was merged on 16 December 2026: such a retry then fails instead of saying OK. We found no sign of it in a 26.8 release yet, so check the release notes before you rely on it.
+
 So treat an INSERT without an answer as an open question, not as "try until OK": after the retry, look whether the batch is in the table, for example by a batch ID or its first and last `event_id`. With `insert_quorum_parallel = 0` we got no false OK. Instead, every INSERT was refused until the lost server was back.
 
 **Is this a backup?** No. A `DROP TABLE` or a wrong `DELETE` is replicated as reliably as your rows. You need [backups](https://clickhouse.com/docs/concepts/features/backup-restore/overview) as well.

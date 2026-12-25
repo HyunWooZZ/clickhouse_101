@@ -64,6 +64,9 @@ func (r *Runner) Check(ctx context.Context, l *Level, q *Quest) (passed, prepare
 		case "oncall":
 			play = r.runOncall
 		}
+		if k, ok := kinds[q.Run.Kind]; ok {
+			play = func(ctx context.Context, q *Quest) (bool, map[string]float64, error) { return k.play(r, ctx, q) }
+		}
 		if passed, sli, err = play(ctx, q); err != nil {
 			return false, false, nil, err
 		}

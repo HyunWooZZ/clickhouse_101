@@ -32,6 +32,14 @@
         <old_parts_lifetime>30</old_parts_lifetime>
     </merge_tree>
 
+    <!-- A disk of its own for the tables of L10. quest changes
+         keep_free_space_bytes while it runs, so that the disk seems to have a
+         fixed size, whatever else is on the real one. -->
+    <storage_configuration>
+        <disks><small><path>{{dir}}/small/</path><keep_free_space_bytes>{{small_keep_free}}</keep_free_space_bytes></small></disks>
+        <policies><small><volumes><main><disk>small</disk></main></volumes></small></policies>
+    </storage_configuration>
+
     <!-- The referee reads what a run cost from these. -->
     <query_log>
         <database>system</database>

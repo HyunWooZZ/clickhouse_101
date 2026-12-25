@@ -1,6 +1,7 @@
 package quest
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -62,11 +63,17 @@ func TestLevelFiles(t *testing.T) {
 					t.Errorf("%s: missions and boss fights need hints and a run", q.ID)
 				}
 				// In a query run, the trouble is a second team with other questions.
-				if q.Type == "boss" && len(q.Chaos) == 0 && (q.Run == nil || (len(q.Run.Queries) < 2 && !q.Run.Erase && len(q.Run.Night) == 0)) {
+				if q.Type == "boss" && len(q.Chaos) == 0 && (q.Run == nil || (len(q.Run.Queries) < 2 && !q.Run.Erase && len(q.Run.Night) == 0 && !kinds[q.Run.Kind].trouble)) {
 					t.Errorf("%s: a boss fight needs chaos, or queries that pull in two directions", q.ID)
 				}
 				for _, s := range q.SLOs {
-					if !slices.Contains(slices.Concat(referee.SLINames, ChangesSLINames, ClusterSLINames, OncallSLINames), s.SLI) {
+					known := slices.Concat(referee.SLINames, ChangesSLINames, ClusterSLINames, OncallSLINames)
+					if q.Run != nil {
+						if k, ok := kinds[q.Run.Kind]; ok {
+							known = slices.Collect(maps.Keys(k.slis))
+						}
+					}
+					if !slices.Contains(known, s.SLI) {
 						t.Errorf("%s: unknown SLI %q", q.ID, s.SLI)
 					}
 					if (s.Op != "<=" && s.Op != ">=") || s.Why == "" {
@@ -80,6 +87,15 @@ func TestLevelFiles(t *testing.T) {
 					continue
 				}
 				r := q.Run
+				if k, ok := kinds[r.Kind]; ok {
+					for _, f := range k.files(r) {
+						exists(t, q.ID, "file", f)
+					}
+					if r.Timeout.Duration <= 0 || len(q.SLOs) == 0 || len(q.Chaos) > 0 {
+						t.Errorf("%s: a %s run needs a timeout and SLOs, and has no chaos", q.ID, r.Kind)
+					}
+					continue
+				}
 				if r.Kind != "answers" && r.Kind != "oncall" {
 					exists(t, q.ID, "schema", r.Schema)
 				}

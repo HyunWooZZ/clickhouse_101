@@ -1,0 +1,155 @@
+# For building one level on a branch level/<ID>, such as level/L11: checks that
+# level only, and runs the measuring scripts lab/*.sh if the branch has any. The
+# pull request that brings the level to main is checked by levels.yml.
+#
+# The branch carries its reference solutions itself (git add -f solutions/...).
+# They move to the branch `solutions` before the level is merged.
+name: level
+
+on:
+  push:
+    branches: ["level/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: level-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      level: ${{ steps.list.outputs.level }}
+      built: ${{ steps.list.outputs.built }}
+      parts: ${{ steps.list.outputs.parts }}
+      probes: ${{ steps.list.outputs.probes }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        env:
+          LEVEL: ${{ github.ref_name }}
+        run: |
+          level="${LEVEL#level/}"
+          {
+            echo "level=$level"
+            if compgen -G "solutions/$level-*/expect.txt" >/dev/null; then
+              echo "built=yes"
+              scripts/list-variants.sh 2 "$level"
+            else
+              echo "parts=[]"
+            fi
+            shopt -s nullglob
+            probes=(lab/*.sh)
+            echo "probes=$(printf '%s\n' "${probes[@]##*/}" | jq -Rnc '[inputs | select(. != "")]')"
+          } | tee -a "$GITHUB_OUTPUT"
+      # Once, before all the other jobs ask for it at the same time.
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+      - run: make tools
+
+  test:
+    needs: list
+    if: needs.list.outputs.built == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+      - run: make tools
+      - name: Vet and unit tests
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; echo "::error::run gofmt"; exit 1; }
+          go vet ./... && go test ./...
+      - name: Tutorial commands in the guide
+        env:
+          LEVEL: ${{ needs.list.outputs.level }}
+        run: |
+          go build -o bin/quest ./cmd/quest
+          VERBOSE=1 scripts/check-guides.sh "$LEVEL"
+      - name: Lint shell scripts
+        run: shellcheck -S warning scripts/*.sh
+
+  verify:
+    needs: list
+    if: needs.list.outputs.built == 'yes'
+    name: verify (${{ matrix.part.variants }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.list.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+      - run: make tools && go build -o bin/quest ./cmd/quest
+      - env:
+          JOBS: "2"
+          LEVEL: ${{ matrix.part.level }}
+          VARIANTS: ${{ matrix.part.variants }}
+        run: scripts/verify-level.sh "$LEVEL" "$VARIANTS"
+
+  probe:
+    needs: list
+    if: needs.list.outputs.probes != '[]'
+    name: probe (${{ matrix.probe }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: ${{ fromJSON(needs.list.outputs.probes) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+      - run: make tools && go build -o bin/quest ./cmd/quest
+      - env:
+          PROBE: ${{ matrix.probe }}
+        run: PATH="$PWD/bin:$PATH" bash "lab/$PROBE" 2>&1

@@ -101,6 +101,12 @@ nav:
           - "🔵 L9-2 · Somebody has to know": quests/L9-2.md
           - "💀 L9-3 · Let me sleep": quests/L9-3.md
           - "🧠 L9-4 · Interview prep": quests/L9-4.md
+      - L10 The Disk Fills Up:
+          - Guide: levels/L10-the-disk-fills-up.md
+          - "🟢 L10-1 · What takes the space": quests/L10-1.md
+          - "🔵 L10-2 · Half the disk, all the purchases": quests/L10-2.md
+          - "💀 L10-3 · No space left": quests/L10-3.md
+          - "🧠 L10-4 · Interview prep": quests/L10-4.md
   - 한국어:
       - 레벨 맵: ko/curriculum.md
       - 설계: ko/design.md

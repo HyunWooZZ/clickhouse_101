@@ -90,6 +90,8 @@ type Quest struct {
 // the incidents nobody was paged for, the pages for nothing, and how long the
 // slowest page took.
 //
+// The kinds that came later say what they do in their own file, run_<kind>.go.
+//
 // Kind "answers": the learner looks into lab.game_events and writes what they
 // find into the quest's Answer section; quest asks the server for the truth.
 type Run struct {
@@ -114,6 +116,11 @@ type Run struct {
 	Rules   string       `yaml:"rules"`
 	Night   []NightEvent `yaml:"night"`
 	Answers []Answer     `yaml:"answers"`
+
+	// Files are the learner's files of a newer kind, by what the kind calls
+	// them, and Stage is which of its situations it plays, if it has several.
+	Files map[string]string `yaml:"files"`
+	Stage string            `yaml:"stage"`
 }
 
 // Answer is one question of an answers run: the learner writes "Key: value",

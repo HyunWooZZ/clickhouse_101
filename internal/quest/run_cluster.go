@@ -1,13 +1,11 @@
 package quest
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -394,21 +392,13 @@ func (x *clusterRun) moveIn(ctx context.Context, at func() time.Duration) error 
 		return err
 	}
 	x.r.printf("🆕 t+%s a new server 1 is up, with an empty database %s; running %s\n", at(), Database, x.run.Runbook)
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "bash", filepath.Join(x.r.Root, x.run.Runbook))
-	cmd.Dir = x.r.Root
-	cmd.Env = append(os.Environ(), "PATH="+filepath.Join(x.r.Root, "bin")+string(os.PathListSeparator)+os.Getenv("PATH"))
-	cmd.WaitDelay = 2 * time.Second
-	out, err := cmd.CombinedOutput()
-	if out = bytes.TrimSpace(out); len(out) > 0 {
-		x.r.printf("      %s\n", strings.ReplaceAll(string(out), "\n", "\n      "))
-	}
+	ok, err := x.r.runbook(ctx, x.run.Runbook, time.Minute)
 	if err != nil {
-		x.r.printf("⚠️  t+%s the runbook ended with an error: %v\n", at(), err)
-		return nil // the learner's, not the lab's
+		return err
 	}
-	x.r.printf("💚 t+%s the runbook is through\n", at())
+	if ok { // otherwise it is the learner's to fix, not the lab's
+		x.r.printf("💚 t+%s the runbook is through\n", at())
+	}
 	return nil
 }
 

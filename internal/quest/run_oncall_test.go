@@ -42,3 +42,24 @@ func TestOncallCountsPages(t *testing.T) {
 		t.Fatalf("got %v, want one page", got)
 	}
 }
+
+// TestSlowRestart checks who is to blame for a page during a restart: the rule,
+// if it did not wait for as long as a restart may take, and else the machine.
+func TestSlowRestart(t *testing.T) {
+	const s = time.Second
+	for _, c := range []struct {
+		name                   string
+		after, lasted, planned time.Duration
+		want                   bool
+	}{
+		{"at once, normal restart", 1 * s, 4 * s, 6 * s, false},
+		{"at once, slow restart", 1 * s, 12 * s, 6 * s, false},
+		{"after 10 s, slow restart", 10 * s, 12 * s, 6 * s, true},
+		{"later, normal restart", 9 * s, 4 * s, 6 * s, false},
+		{"an event without a plan", 10 * s, 12 * s, 0, false},
+	} {
+		if got := deserved(c.after, c.lasted, c.planned); got != c.want {
+			t.Errorf("%s: deserved is %v, want %v", c.name, got, c.want)
+		}
+	}
+}
