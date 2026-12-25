@@ -20,7 +20,7 @@ concurrency:
 jobs:
   list:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       level: ${{ steps.list.outputs.level }}
       built: ${{ steps.list.outputs.built }}
@@ -45,6 +45,15 @@ jobs:
             probes=(lab/*.sh)
             echo "probes=$(printf '%s\n' "${probes[@]##*/}" | jq -Rnc '[inputs | select(. != "")]')"
           } | tee -a "$GITHUB_OUTPUT"
+      # Once, before all the other jobs ask for it at the same time.
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+      - run: make tools
 
   test:
     needs: list
@@ -60,6 +69,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
       - run: make tools
       - name: Vet and unit tests
         run: |
@@ -93,6 +109,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
       - run: make tools && go build -o bin/quest ./cmd/quest
       - env:
           JOBS: "2"
@@ -119,6 +142,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
       - run: make tools && go build -o bin/quest ./cmd/quest
       - env:
           PROBE: ${{ matrix.probe }}

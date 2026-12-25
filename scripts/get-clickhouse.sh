@@ -33,7 +33,7 @@ esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 echo "Downloading ClickHouse $VERSION ($file)"
-curl -sSfL --retry 3 -o "$tmp/$file" \
+curl -sSfL --retry 5 --retry-delay 3 --retry-all-errors -o "$tmp/$file" \
   "https://github.com/ClickHouse/ClickHouse/releases/download/v$VERSION-lts/$file"
 if command -v sha256sum >/dev/null; then
   echo "$sum  $tmp/$file" | sha256sum -c - >/dev/null

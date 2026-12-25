@@ -19,6 +19,11 @@ const (
 	// two corrections, and then ClickHouse would find a disk full that is not.
 	smallRoomy   = 5_000_000
 	smallCushion = 60_000_000
+	// Without room for even the smallest part (ClickHouse reserves 1 MiB for
+	// it), the disk hides smallHidden bytes of the real one, too: other programs
+	// may delete files, and that must not make room on a full disk.
+	smallFull   = 1 << 20
+	smallHidden = 2_000_000_000
 )
 
 // SmallDisk makes the server's disk "small" behave like one of a fixed size. A
@@ -29,6 +34,8 @@ type SmallDisk struct {
 	s    *Server
 	stop context.CancelFunc
 	done sync.WaitGroup
+
+	adjusting sync.Mutex // one correction at a time
 
 	mu       sync.Mutex
 	capacity int64
@@ -85,16 +92,36 @@ func (d *SmallDisk) Release() error {
 // directories besides (absolute paths), unless something else holds them, too.
 func (d *SmallDisk) Free(besides ...string) (int64, error) {
 	used, err := d.s.SmallDiskUsed(besides...)
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	return max(0, d.capacity-used), err
 }
 
+// Fill makes the disk so small that it stays full until at least slack bytes of
+// it are deleted.
+func (d *SmallDisk) Fill(ctx context.Context, slack int64) error {
+	used, err := d.s.SmallDiskUsed()
+	if err != nil {
+		return err
+	}
+	d.mu.Lock()
+	d.capacity = min(d.capacity, used-slack)
+	d.mu.Unlock()
+	return d.adjust(ctx)
+}
+
 func (d *SmallDisk) adjust(ctx context.Context) error {
+	d.adjusting.Lock()
+	defer d.adjusting.Unlock()
 	free, err := d.Free()
 	if err != nil {
 		return err
 	}
-	if free >= smallRoomy {
+	switch {
+	case free >= smallRoomy:
 		free += smallCushion
+	case free < smallFull:
+		free = -smallHidden
 	}
 	var real syscall.Statfs_t
 	if err := syscall.Statfs(d.s.smallPath(), &real); err != nil {

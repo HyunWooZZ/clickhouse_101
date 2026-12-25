@@ -203,6 +203,11 @@ func (r *Runner) runDiskFull(ctx context.Context, q *Quest) (bool, map[string]fl
 		}
 	}
 	r.printf("💥 %s\n", in.lastError())
+	// Merging the few small parts there are must not make room by itself: all
+	// they hold is less than what was spare.
+	if err := disk.Fill(ctx, diskSpare); err != nil {
+		return false, nil, err
+	}
 	r.printf("📖 Running %s\n", run.Runbook)
 	ok, err := r.runbook(ctx, run.Runbook, 45*time.Second)
 	if err != nil {

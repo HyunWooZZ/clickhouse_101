@@ -34,7 +34,7 @@ name=prometheus-$VERSION.$platform
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 echo "Downloading Prometheus $VERSION ($platform)"
-curl -sSfL --retry 3 -o "$tmp/$name.tar.gz" \
+curl -sSfL --retry 5 --retry-delay 3 --retry-all-errors -o "$tmp/$name.tar.gz" \
   "https://github.com/prometheus/prometheus/releases/download/v$VERSION/$name.tar.gz"
 if command -v sha256sum >/dev/null; then
   echo "$sum  $tmp/$name.tar.gz" | sha256sum -c - >/dev/null

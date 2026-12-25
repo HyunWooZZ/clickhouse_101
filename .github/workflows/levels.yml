@@ -22,7 +22,7 @@ concurrency:
 jobs:
   list:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
       parts: ${{ steps.list.outputs.parts }}
     steps:
@@ -34,8 +34,18 @@ jobs:
       - name: Split the levels' variants into jobs
         id: list
         run: scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
+      # Once, before all the other jobs ask for it at the same time.
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+      - run: make tools
 
   test:
+    needs: list
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -48,6 +58,13 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v5
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
       - run: make tools
       - name: Vet and unit tests
         run: |
@@ -92,6 +109,13 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v5
+      - name: Keep what make tools downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            bin/clickhouse
+            bin/prometheus
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
       - run: make tools build
       - run: bin/quest doctor && bin/quest down
       - name: Verify ${{ matrix.part.level }}
