@@ -158,6 +158,8 @@ type SLO struct {
 	Target float64 `yaml:"target"`
 	Unit   string  `yaml:"unit"`
 	Why    string  `yaml:"why"`
+
+	says string // the sentence of the quest's kind of run, if it has one
 }
 
 func (s SLO) Met(v float64) bool {
@@ -220,6 +222,11 @@ func (l *Level) loadSpoilers(path string) error {
 	}
 	for i := range l.Quests {
 		q := &l.Quests[i]
+		if q.Run != nil {
+			for j := range q.SLOs {
+				q.SLOs[j].says = kinds[q.Run.Kind].slis[q.SLOs[j].SLI]
+			}
+		}
 		q.Hints, q.Review = spoilers[q.ID].Hints, spoilers[q.ID].Review
 		delete(spoilers, q.ID)
 	}

@@ -198,11 +198,11 @@ func TestPlainSLOs(t *testing.T) {
 	floor := regexp.MustCompile(`(?i)\bat least \{`)
 	eachQuest(t, func(t *testing.T, root string, l *Level, q *Quest) {
 		for _, s := range q.SLOs {
-			text, ok := plainSLOs[s.SLI]
+			text := s.sentence()
 			absolute := (s.Op == "<=" && s.Target == 0) || (s.Op == ">=" && s.Target == 1)
 			switch {
-			case !ok:
-				t.Errorf("%s has no sentence in plainSLOs", s.SLI)
+			case text == "":
+				t.Errorf("%s has no sentence", s.SLI)
 			case !strings.Contains(text, "{") && !absolute:
 				t.Errorf("%q hides the target of %s", text, s)
 			case strings.Contains(text, "{") && floor.MatchString(text) != (s.Op == ">="):

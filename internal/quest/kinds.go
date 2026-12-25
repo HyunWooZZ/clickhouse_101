@@ -9,7 +9,8 @@ type kind struct {
 	// facts describe the run in a line each, for quest show.
 	facts func(*Run) []string
 	// slis are what this kind measures, each with what its target means in
-	// plain words, as in plainSLOs.
+	// plain words, as in plainSLOs. Another kind may use the same name for
+	// something of its own.
 	slis map[string]string
 	// files are the learner's files the run cannot do without.
 	files func(*Run) []string
@@ -22,16 +23,10 @@ type kind struct {
 // older ones are in Check, runFacts, and TestLevelFiles.
 var kinds = map[string]kind{}
 
-// register adds a kind, and the sentences of its SLIs to plainSLOs.
+// register adds a kind.
 func register(name string, k kind) {
 	if _, taken := kinds[name]; taken {
 		panic("two kinds of run are called " + name)
 	}
 	kinds[name] = k
-	for sli, says := range k.slis {
-		if was, ok := plainSLOs[sli]; ok && was != says {
-			panic("two sentences for the SLI " + sli)
-		}
-		plainSLOs[sli] = says
-	}
 }
