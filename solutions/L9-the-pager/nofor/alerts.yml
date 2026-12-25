@@ -1,0 +1,16 @@
+# The right numbers, but no patience: a restart pages.
+groups:
+  - name: clickhouse
+    rules:
+      - alert: ServerDown
+        expr: up == 0
+        labels: {severity: page}
+      - alert: ReplicaBehind
+        expr: ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay > 2
+        labels: {severity: page}
+      - alert: CannotWrite
+        expr: ClickHouseMetrics_ReadonlyReplica > 0
+        labels: {severity: page}
+      - alert: TooManyParts
+        expr: ClickHouseAsyncMetrics_MaxPartCountForPartition > 300
+        labels: {severity: page}

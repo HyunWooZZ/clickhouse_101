@@ -1,0 +1,21 @@
+# The right rules, plus the inherited one on a counter that never goes down again.
+groups:
+  - name: clickhouse
+    rules:
+      - alert: ServerDown
+        expr: up == 0
+        for: 8s
+        labels: {severity: page}
+      - alert: ReplicaBehind
+        expr: ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay > 10
+        labels: {severity: page}
+      - alert: CannotWrite
+        expr: ClickHouseMetrics_ReadonlyReplica > 0
+        for: 5s
+        labels: {severity: page}
+      - alert: TooManyParts
+        expr: ClickHouseAsyncMetrics_MaxPartCountForPartition > 300
+        labels: {severity: page}
+      - alert: QueriesFail
+        expr: ClickHouseProfileEvents_FailedQuery > 0
+        labels: {severity: page}

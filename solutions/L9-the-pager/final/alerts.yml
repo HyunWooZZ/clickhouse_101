@@ -1,0 +1,18 @@
+# A page for what hurts, after it has lasted longer than what goes away by itself.
+groups:
+  - name: clickhouse
+    rules:
+      - alert: ServerDown
+        expr: up == 0
+        for: 8s
+        labels: {severity: page}
+      - alert: ReplicaBehind
+        expr: ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay > 10
+        labels: {severity: page}
+      - alert: CannotWrite
+        expr: ClickHouseMetrics_ReadonlyReplica > 0
+        for: 5s
+        labels: {severity: page}
+      - alert: TooManyParts
+        expr: ClickHouseAsyncMetrics_MaxPartCountForPartition > 300
+        labels: {severity: page}

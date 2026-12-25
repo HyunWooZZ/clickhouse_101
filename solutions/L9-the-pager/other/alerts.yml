@@ -1,0 +1,17 @@
+# Another right way: windows in the expression instead of for.
+groups:
+  - name: clickhouse
+    rules:
+      - alert: ServerDown
+        expr: max_over_time(up[10s]) == 0
+        labels: {severity: page}
+      - alert: ReplicaBehind
+        expr: min_over_time(ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay[5s]) > 5
+        labels: {severity: page}
+      - alert: CannotWrite
+        expr: min_over_time(ClickHouseMetrics_ReadonlyReplica[6s]) > 0
+        labels: {severity: page}
+      - alert: TooManyParts
+        expr: ClickHouseAsyncMetrics_MaxPartCountForPartition > 200
+        for: 3s
+        labels: {severity: page}

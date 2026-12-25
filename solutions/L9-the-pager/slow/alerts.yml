@@ -1,0 +1,20 @@
+# The right numbers, and so much patience that nobody is paged in time.
+groups:
+  - name: clickhouse
+    rules:
+      - alert: ServerDown
+        expr: up == 0
+        for: 30s
+        labels: {severity: page}
+      - alert: ReplicaBehind
+        expr: ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay > 10
+        for: 30s
+        labels: {severity: page}
+      - alert: CannotWrite
+        expr: ClickHouseMetrics_ReadonlyReplica > 0
+        for: 30s
+        labels: {severity: page}
+      - alert: TooManyParts
+        expr: ClickHouseAsyncMetrics_MaxPartCountForPartition > 300
+        for: 30s
+        labels: {severity: page}

@@ -1,0 +1,18 @@
+# max() over all servers drops the label: the page does not say where.
+groups:
+  - name: clickhouse
+    rules:
+      - alert: ServerDown
+        expr: min(up) == 0
+        for: 8s
+        labels: {severity: page}
+      - alert: ReplicaBehind
+        expr: max(ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay) > 10
+        labels: {severity: page}
+      - alert: CannotWrite
+        expr: max(ClickHouseMetrics_ReadonlyReplica) > 0
+        for: 5s
+        labels: {severity: page}
+      - alert: TooManyParts
+        expr: max(ClickHouseAsyncMetrics_MaxPartCountForPartition) > 300
+        labels: {severity: page}

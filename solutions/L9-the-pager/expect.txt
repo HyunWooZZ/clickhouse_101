@@ -1,0 +1,21 @@
+# variant  quest  expected
+# starter: the code learners receive. Nobody hears about the server that falls behind, or about INSERTs that hang.
+starter  L9-2  fail
+starter  L9-3  fail
+# slow: waits so long that the incident is over.
+slow     L9-2  fail
+# nolabel: pages, but does not say which server.
+nolabel  L9-2  fail
+# nofor: notices everything, a planned restart included.
+nofor    L9-2  pass
+nofor    L9-3  fail
+# counter: a typo in a query pages for the rest of the server's life.
+counter  L9-3  fail
+# other: another right way.
+other    L9-2  pass
+other    L9-3  pass
+# final: the reference solution, twice around.
+final    L9-2  pass
+final    L9-3  pass
+final    L9-2  pass
+final    L9-3  pass
