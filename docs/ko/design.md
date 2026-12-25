@@ -81,6 +81,11 @@
 | 실패한 쿼럼 파트가 남긴 틈 (L12) | `OPTIMIZE FINAL`이 `parts that are still not present`로 1분 넘게 거절되기도 했다 | 머지에 기대지 않는다. 옛 사본은 mutation이 파트를 다시 써서 생기게 한다 |
 | 백업 도중의 크래시 (L13) | 작은 백업은 0.1초면 끝나 중간에 죽일 수 없다 | `max_backup_bandwidth=2000`으로 늦추고 `data` 폴더가 생기면 SIGKILL을 보낸다. `.backup`이 없는지 확인한다 |
 | 머지에 따라 달라지는 증분 크기 (L13) | 머지된 파트는 다음 증분에 통째로 다시 들어간다 | 11월과 12월을 파티션으로 나눠 큰 파트를 건드리지 않게 하고, 한도는 머지가 가장 나쁘게 겹친 경우의 추정치(약 150 MB) 위에 둔다 |
+| 눈먼 대시보드 (L8) | 대시보드의 질문이 모두 시간 초과였는데 "틀린 답 0개"로 통과했다. 측정용 계정이 학습자에게 건 읽기 제한을 물려받았다 | 그 계정에는 제한을 0으로 명시하고, 답이 20개보다 적으면 랩 오류로 끝낸다 |
+| 놓친 것이 없는 재시작 (L8) | Keeper 리더가 멈추면 5~7초 동안 INSERT가 없어, 돌아온 서버가 따라잡을 것이 없다. 기다리지 않는 오답이 운으로 통과할 수 있다 | `startup_scripts`에서 fetch를 멈추고, 배치 두 개를 놓칠 때까지 포트를 열지 않는다 |
+| 복사 제한이 새는 길 (L8) | `max_network_bandwidth_for_user`로 복사를 늦추려 했지만 샤드마다 로컬 테이블에서 복사하면 0.6초에 끝났다 | `max_execution_speed`(쿼리당 초당 10만 행)로 바꿨다. 가장 빠른 오답도 15초가 걸린다 |
+| 떠난 definer와 도착 중인 INSERT (L14) | 뷰의 definer를 바꾸자마자 옛 계정을 지우면 진행 중이던 INSERT가 거절된다(쉬지 않고 넣을 때 14,006건 중 103건). 정답도 운 나쁘게 떨어질 수 있다 | 정답은 계정을 맨 끝에 지운다. quest는 그 순간의 거절만 오류 코드로 가려 최대 2건 용서하고 장부도 맞춘다 |
+| 남는 권한과 정책 (L14) | GRANT와 row policy는 테이블을 지워도 이름으로 남아 다른 레벨의 `studio.game_events`를 가릴 수 있다 | L14는 `game` 데이터베이스를 따로 쓴다 |
 | 남의 프로세스 | pid 파일이 낡으면 같은 번호를 쓰는 다른 프로그램을 죽일 수 있다 | 명령줄에 랩의 설정 파일 경로가 있을 때만 신호를 보낸다(테스트 있음) |
 
 ## 5. 26.8에서 실측한 동작 {#5}
@@ -128,6 +133,18 @@
 | INSERT 중의 백업 | 20번 중 11번은 합계가 원본보다 1~3배치 모자랐다. 테이블을 차례로 읽기 때문이다 |
 | `UNDROP` | `DROP TABLE ... ON CLUSTER` 뒤에는 된다. `DROP DATABASE` 뒤에는 `SYNC`가 없어도, 데이터베이스를 다시 만들어도 실패했다 |
 | `RESTORE ... ON CLUSTER` | 끝난 직후 요청한 서버의 행이 0개일 수 있다(약 600 MB에서). `SYSTEM SYNC REPLICA`로 기다린다. 서버마다 따로 하면 두 번째부터 `CANNOT_RESTORE_TABLE`이고, `allow_non_empty_tables=1`로 밀어붙이면 세 배가 된다 |
+
+| `ON CLUSTER`, 서버 하나 부재 | 기본 180초 뒤 `TIMEOUT_EXCEEDED`. 켜진 서버에는 이미 적용됐고, 꺼진 서버는 돌아온 뒤 몇 초 안에 실행한다 |
+| 모르는 필드 | `input_format_skip_unknown_fields=1`이 기본값이다. 컬럼이 없는 테이블에 JSONEachRow로 넣으면 OK이고 필드는 사라진다 |
+| 재시작이 필요한 설정 | `system.server_settings`의 `value`는 파일의 값이다. `max_replicated_fetches_network_bandwidth_for_server`는 새 값이 보여도 20 MB를 0.08초에 받았고, 재시작 뒤에는 3.7초였다 |
+| 정상 종료와 INSERT(quorum 2) | Keeper 리더가 멈추면 5~7초, 팔로워면 최대 1.5초 기다린다 |
+| `/replicas_status` | 3,000행 뒤처진 서버도 `Ok.`다. 기본 한도는 300초(문서) |
+| 레이아웃 전환과 재시도 | 같은 배치가 샤드 2개일 때와 3개일 때 다르게 나뉘어 중복 제거가 안 된다(2,000행이 4,000행) |
+| 뷰의 definer | definer인 사용자의 `DROP USER`는 거절된다(`HAVE_DEPENDENT_OBJECTS`). `REVOKE`와 `DROP ROLE`은 통과하고 다음 INSERT부터 거절된다 |
+| definer 없는 Materialized View | INSERT하는 계정에 원본 컬럼의 SELECT가 필요하다. 거절된 INSERT의 행은 원본에 남고 집계에는 없다 |
+| 열린 연결 | 비밀번호 변경, `HOST NONE`, 나중에 건 `VALID UNTIL`, `KILL QUERY` 뒤에도 계속된다. `DROP USER`는 끊는다 |
+| row policy | 정책이 없는 사용자는 모든 행을 본다. permissive끼리는 OR다. `SQL SECURITY DEFINER` 뷰에는 definer의 정책이 적용된다 |
+| 감사 | `query_log.columns`는 `SELECT *`와 필터도 잡는다. definer 뷰로 읽으면 뷰의 컬럼만 남는다 |
 
 ## 6. 아직 정하지 않았거나 확인하지 않은 것
 

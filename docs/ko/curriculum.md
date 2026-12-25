@@ -26,7 +26,7 @@ Act SLA: *서버 한 대가 디스크째 사라져도 정산 테이블은 모든
 |---|---|---|---|---|
 | [L6 One Server Is Not Enough](../levels/L6-one-server-is-not-enough.md) ✅ | 복제, Keeper와 과반, `insert_quorum`, 죽은 서버 교체 | `ON CLUSTER`가 복제해 준다고 믿음 | 성공 응답 직후 서버가 디스크째 사라지고, 같은 이름의 빈 서버가 온다 | 서버마다 장부와 대조, 유실, 뒤처진 시간 |
 | [L7 Too Big for One Server](../levels/L7-too-big-for-one-server.md) ✅ | 샤딩, `Distributed` 테이블, 샤딩 키, `GLOBAL IN`, 분산 INSERT의 OK | 월을 샤딩 키로 써서 한 샤드에 100% | 응답이 유실되고 샤드 하나가 멈춘 밤에, 벽의 숫자가 조용히 작아지면 안 된다 | 가장 큰 샤드의 비율, 질문받은 서버 수, 답, 빠뜨린 이벤트, 중복 |
-| L8 Changing the Wings in Flight | 복제본과 샤드 추가, 재분배, `ON CLUSTER` 스키마 변경, 순차 재시작과 업그레이드 | 서버 하나가 빠진 채 끝나지 않는 DDL | 트래픽을 받으며 한 대씩 교체 | 유실, 중단 시간, 서버 사이의 정의 차이 |
+| [L8 Changing the Wings in Flight](../levels/L8-changing-the-wings-in-flight.md) ✅ | `ON CLUSTER`와 자리를 비운 서버, 순차 재시작, 샤드 추가와 데이터 이동 | 다시 뜬 서버를 다 따라잡은 서버로 여김 | 트래픽을 받으며 샤드를 둘에서 셋으로. 대시보드는 한 순간도 두 번 세거나 빠뜨리면 안 된다 | 자리를 비운 서버 수, 틀린 답, 유실과 중복, 가장 큰 샤드, 적재가 멈춘 시간 |
 
 ## Act 3. 온콜: 장애 대응
 
@@ -42,7 +42,7 @@ Act SLA: *서버 한 대가 디스크째 사라져도 정산 테이블은 모든
 
 | 레벨 | 배우는 것 | 보스전 후보 | 채점 후보 |
 |---|---|---|---|
-| L14 Who May See What | 역할과 최소 권한, row policy, 컬럼 권한, 쿼터, 감사 기록 | 퇴사자의 계정과 새어 나간 비밀번호 | 역할마다 되는 쿼리와 안 되는 쿼리, 감사 질문의 답 |
+| [L14 Who May See What](../levels/L14-who-may-see-what.md) ✅ | 역할과 최소 권한, 컬럼 권한, row policy, 뷰의 definer, 비밀번호 교체, 감사 기록 | 퇴사자의 계정과 새어 나간 비밀번호를 업무를 멈추지 않고 막고, 누가 이메일을 읽었는지 답한다 | 새는 쿼리, 남의 나라 행, 남는 권한, 거절된 일, 열린 문, 감사 답 |
 | L15 The MySQL Next Door | MySQL에서 첫 적재와 변경 따라가기, 타입, 삭제 | 첫 적재 도중에 계속 바뀌는 원본 | 원본과의 차이, 뒤처진 시간 |
 | L16 Straight from Kafka | Kafka에서 적재, 오프셋과 중복 제거 토큰, 스키마 변경 | 재전송과 스키마 변경이 동시에 | 장부와 대조 |
 

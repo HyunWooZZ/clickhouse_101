@@ -19,10 +19,12 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 | [L5 Totals While You Sleep](docs/levels/L5-totals-while-you-sleep.md) | Materialized views that survive a bad night |
 | [L6 One Server Is Not Enough](docs/levels/L6-one-server-is-not-enough.md) | Replication, Keeper, replacing a lost server |
 | [L7 Too Big for One Server](docs/levels/L7-too-big-for-one-server.md) | Sharding keys, distributed queries, honest numbers |
+| [L8 Changing the Wings in Flight](docs/levels/L8-changing-the-wings-in-flight.md) | DDL with a server away, rolling restarts, a third shard, all under traffic |
 | [L9 The Pager](docs/levels/L9-the-pager.md) | Metrics, Prometheus, alerts that are worth waking up for |
 | [L10 The Disk Fills Up](docs/levels/L10-the-disk-fills-up.md) | Codecs, TTLs, making room on a full disk |
 | [L12 Stuck](docs/levels/L12-stuck.md) | Mutations that never finish, a replica that Keeper forgot, rows waiting in `detached/` |
 | [L13 The Day After](docs/levels/L13-the-day-after.md) | Backups, their chain, and the way back when somebody drops the database |
+| [L14 Who May See What](docs/levels/L14-who-may-see-what.md) | Least privilege, row policies, views with a definer, rotating a password, auditing |
 
 ## Start
 
