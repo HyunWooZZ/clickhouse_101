@@ -35,6 +35,8 @@ type Server struct {
 	Dir      string // config, data, logs, and the pid file
 	HTTPPort int
 	TCPPort  int
+	// cluster is the part of the config that makes it a member of a Cluster.
+	cluster string
 }
 
 // New returns the lab server of the course at root. The ports are not
@@ -86,7 +88,13 @@ func (s *Server) Start(ctx context.Context) error {
 			return err
 		}
 	}
+	memory := "2000000000"
+	if s.cluster != "" {
+		memory = "1000000000" // there are three of them
+	}
 	conf := strings.NewReplacer(
+		"{{memory}}", memory,
+		"{{cluster}}", strings.ReplaceAll(s.cluster, "{{dir}}", s.Dir),
 		"{{dir}}", s.Dir,
 		"{{http_port}}", strconv.Itoa(s.HTTPPort),
 		"{{tcp_port}}", strconv.Itoa(s.TCPPort),

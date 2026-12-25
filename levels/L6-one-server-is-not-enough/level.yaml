@@ -1,0 +1,118 @@
+id: L6
+act: 2
+title: One Server Is Not Enough
+book: "Docs: Replication, Keeper"
+guide: docs/levels/L6-one-server-is-not-enough.md
+notes: NOTES.md
+
+sla: |
+  Our promise to finance about the settlement table:
+  - Every event is in it exactly once, on every server, also when a server is lost with its disk.
+  - It takes new events while one of the three servers is down, and is never more than 30 seconds behind.
+
+quests:
+  - id: L6-1
+    type: tutorial
+    title: One table on three servers
+    points: 10
+    goal: |
+      Create a replicated table, insert on one server and read on another. Then stop one server,
+      and after that a second one, and find out what still works. The commands are in the guide.
+    read: ["1. The engine copies, not the cluster", "2. Keeper is the memory they share"]
+    predict: ["L6-1 Prediction"]
+    answer: ["L6-1 Observation"]
+
+  - id: L6-2
+    type: mission
+    title: Three copies
+    points: 30
+    goal: |
+      The settlement table moved to three servers, and finance gets a different revenue with every
+      refresh. Make every server hold every event, also after server 2 crashed and came back. The
+      loader is fine: it sends each batch to one server and takes the next one if there is no OK.
+    read: ["1. The engine copies, not the cluster", "2. Keeper is the memory they share"]
+    predict: ["L6-2 Prediction"]
+    run:
+      kind: cluster
+      schema: levels/L6-one-server-is-not-enough/schema.sql
+      insert: levels/L6-one-server-is-not-enough/insert.sql
+      table: game_events
+      events: 60000
+      rate: 4000
+      seed: 61
+      timeout: 90s
+    chaos:
+      - {at: 5s, action: restart_server, for: 3s}
+    slos:
+      - sli: incomplete_servers
+        op: "<="
+        target: 0
+        unit: servers
+        why: The dashboard asks whichever server is free. All of them have to give the same answer.
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The SLA says none missing.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The loader repeats a batch on another server when it gets no OK. It must still count once.
+      - sli: max_staleness_seconds
+        op: "<="
+        target: 10
+        unit: s
+        why: One crashed server of three must not use up the 30 seconds of the SLA.
+
+  - id: L6-3
+    type: boss
+    title: The server that never came back
+    points: 50
+    goal: |
+      Server 1 dies right after it said OK to a batch, and this time its disk is gone, too. A new
+      machine with the same name and an empty disk takes its place a few seconds later, and quest
+      runs your runbook. No event may be missing, and in the end all three servers must be complete.
+    read: ["3. What does OK mean on a cluster?", "4. A new machine with an old name"]
+    predict: ["L6-3 Prediction"]
+    answer: ["L6-3 Retrospective"]
+    run:
+      kind: cluster
+      schema: levels/L6-one-server-is-not-enough/schema.sql
+      insert: levels/L6-one-server-is-not-enough/insert.sql
+      runbook: levels/L6-one-server-is-not-enough/replace.sh
+      table: game_events
+      events: 100000
+      rate: 4000
+      seed: 67
+      timeout: 75s
+    chaos:
+      - {at: 5s, action: lose_server, for: 12s}
+    slos:
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The loader heard OK and forgot the batch. If its only copy was on the lost disk, nobody can send it again.
+      - sli: incomplete_servers
+        op: "<="
+        target: 0
+        unit: servers
+        why: Until the new server has every row, one more failure is one too many.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: Safety must not come from storing things twice.
+      - sli: max_staleness_seconds
+        op: "<="
+        target: 10
+        unit: s
+        why: Two of three servers are enough to go on. Waiting for the third breaks the SLA on a long night.
+
+  - id: L6-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L6-4 Quiz 1", "L6-4 Quiz 2", "L6-4 Quiz 3"]

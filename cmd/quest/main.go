@@ -8,6 +8,8 @@
 //	quest pledge          declare a no-AI run
 //	quest up | down       start or stop the lab's ClickHouse server
 //	quest sql             open a SQL client on it
+//	                      up, down, and sql take --server 1, 2, or 3 for a server
+//	                      of the cluster (from L6 on), and up takes --cluster
 //	quest doctor          diagnose the lab environment
 //	quest reset <level>   restore a level's starter code (add --notes to reset notes too)
 //	quest save            commit your record (record/) to push to your own repository
@@ -118,20 +120,8 @@ func run(args []string) error {
 			return err
 		}
 		return check(root, levels, l, q, prog)
-	case "up":
-		if err := lab.New(root).Start(context.Background()); err != nil {
-			return err
-		}
-		fmt.Println("🟢 ClickHouse is up. Open a SQL client with: quest sql")
-		return nil
-	case "down":
-		if err := lab.New(root).Stop(); err != nil {
-			return err
-		}
-		fmt.Println("⚪ ClickHouse is stopped. Your tables are kept.")
-		return nil
-	case "sql":
-		return sql(lab.New(root), args[1:])
+	case "up", "down", "sql":
+		return server(root, cmd, args[1:])
 	case "doctor":
 		return doctor(root)
 	case "reset":
@@ -290,11 +280,76 @@ func save(root string, prog *quest.Progress) error {
 	return nil
 }
 
-// sql hands the terminal to clickhouse client, with any extra arguments.
-func sql(s *lab.Server, args []string) error {
-	if err := s.Start(context.Background()); err != nil {
+// server runs quest up, down, and sql on the lab's single server, or on the
+// cluster: --server picks one of its servers, up --cluster means all of them.
+func server(root, cmd string, args []string) error {
+	ctx := context.Background()
+	single, cluster := lab.New(root), lab.NewCluster(root)
+	one, args, err := pickServer(cluster, args)
+	if err != nil {
 		return err
 	}
+	switch {
+	case cmd == "sql" && one != nil:
+		// A server that was stopped on purpose stays down.
+		if !one.Running() {
+			return errors.New("that server is down: quest up --cluster starts all three")
+		}
+		return sql(one, args)
+	case cmd == "sql":
+		if err := single.Start(ctx); err != nil {
+			return err
+		}
+		return sql(single, args)
+	case len(args) > 0 && !(cmd == "up" && one == nil && slices.Equal(args, []string{"--cluster"})):
+		return fmt.Errorf("quest %s does not take %q", cmd, strings.Join(args, " "))
+	case cmd == "up" && one != nil:
+		if err := one.Start(ctx); err != nil {
+			return err
+		}
+		fmt.Println("🟢 The server is up.")
+	case cmd == "up" && len(args) > 0:
+		if err := cluster.Start(ctx); err != nil {
+			return err
+		}
+		fmt.Println("🟢 Three servers are up. Open a SQL client with: quest sql --server 1")
+	case cmd == "up":
+		if err := single.Start(ctx); err != nil {
+			return err
+		}
+		fmt.Println("🟢 ClickHouse is up. Open a SQL client with: quest sql")
+	case one != nil:
+		if err := one.Stop(); err != nil {
+			return err
+		}
+		fmt.Println("⚪ The server is stopped. Its tables are kept.")
+	default:
+		if err := errors.Join(single.Stop(), cluster.Stop()); err != nil {
+			return err
+		}
+		fmt.Println("⚪ ClickHouse is stopped. Your tables are kept.")
+	}
+	return nil
+}
+
+// pickServer takes "--server N" out of args.
+func pickServer(c *lab.Cluster, args []string) (*lab.Server, []string, error) {
+	i := slices.Index(args, "--server")
+	if i < 0 {
+		return nil, args, nil
+	}
+	n := 0
+	if i+1 < len(args) {
+		n, _ = strconv.Atoi(args[i+1])
+	}
+	if n < 1 || n > lab.Size {
+		return nil, nil, fmt.Errorf("--server needs a number from 1 to %d", lab.Size)
+	}
+	return c.Servers[n-1], slices.Concat(args[:i], args[i+2:]), nil
+}
+
+// sql hands the terminal to clickhouse client, with any extra arguments.
+func sql(s *lab.Server, args []string) error {
 	cmd := exec.Command(s.Bin, append([]string{"client", "--host", "127.0.0.1", "--port", strconv.Itoa(s.TCPPort)}, args...)...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	return cmd.Run()

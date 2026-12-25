@@ -19,7 +19,7 @@
     <shutdown_wait_unfinished>2</shutdown_wait_unfinished>
 
     <!-- Small enough for a laptop or a Codespace next to an editor. -->
-    <max_server_memory_usage>2000000000</max_server_memory_usage>
+    <max_server_memory_usage>{{memory}}</max_server_memory_usage>
     <mark_cache_size>67108864</mark_cache_size>
 
     <!-- Merged parts normally stay on disk for 8 minutes. Quests make many
@@ -39,6 +39,8 @@
         <table>part_log</table>
         <flush_interval_milliseconds>1000</flush_interval_milliseconds>
     </part_log>
+
+    {{cluster}}
 
     <users>
         <default>

@@ -57,6 +57,8 @@ func (r *Runner) Check(ctx context.Context, l *Level, q *Quest) (passed, prepare
 			play = r.runQueries
 		case "changes":
 			play = r.runChanges
+		case "cluster":
+			play = r.runCluster
 		}
 		if passed, sli, err = play(ctx, q); err != nil {
 			return false, false, nil, err

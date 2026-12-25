@@ -81,6 +81,13 @@ nav:
           - "🔵 L5-2 · Totals that add up": quests/L5-2.md
           - "💀 L5-3 · The batch that counted twice": quests/L5-3.md
           - "🧠 L5-4 · Interview prep": quests/L5-4.md
+  - "Act 2: The cluster":
+      - L6 One Server Is Not Enough:
+          - Guide: levels/L6-one-server-is-not-enough.md
+          - "🟢 L6-1 · One table on three servers": quests/L6-1.md
+          - "🔵 L6-2 · Three copies": quests/L6-2.md
+          - "💀 L6-3 · The server that never came back": quests/L6-3.md
+          - "🧠 L6-4 · Interview prep": quests/L6-4.md
   - 한국어:
       - 레벨 맵: ko/curriculum.md
       - 설계: ko/design.md

@@ -109,6 +109,12 @@ play() {
 # Ports of its own per level and variant, so several levels can be verified at once.
 number="${LEVEL%%-*}"
 base=$((${number#L} * 10))
+# A cluster takes 50 ports. Below 32768, where Linux starts to hand out ports to
+# clients.
+ports() {
+  export QUEST_HTTP_PORT=$((28400 + base + $1)) QUEST_TCP_PORT=$((29400 + base + $1))
+  export QUEST_CLUSTER_PORT=$((18000 + base * 50 + $1 * 50))
+}
 failures=0
 results=0
 n=0
@@ -117,7 +123,7 @@ while [[ $n -lt ${#variants[@]} ]]; do
   for ((j = 0; j < JOBS && n < ${#variants[@]}; j++, n++)); do
     v="${variants[$n]}"
     (
-      export QUEST_HTTP_PORT=$((28400 + base + n)) QUEST_TCP_PORT=$((29400 + base + n))
+      ports "$n"
       play "$v" >"$WORK/$v.log" 2>&1
     ) &
     pids+=($!) names+=("$v")
@@ -128,7 +134,7 @@ while [[ $n -lt ${#variants[@]} ]]; do
     cat "$WORK/${names[$j]}.log"
     results=$((results + $(grep -cE "^(✅|::error::)( )?${names[$j]} / L[0-9]+-[0-9]+: " "$WORK/${names[$j]}.log" || true)))
     if [[ $code -ne 0 ]]; then failures=$((failures + 1)); fi
-    QUEST_HTTP_PORT=$((28400 + base + n - ${#pids[@]} + j)) QUEST_TCP_PORT=$((29400 + base + n - ${#pids[@]} + j)) stop "${names[$j]}"
+    (ports $((n - ${#pids[@]} + j)); stop "${names[$j]}")
   done
 done
 want=0

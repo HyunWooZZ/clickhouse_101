@@ -37,15 +37,42 @@ func CheckTable(ctx context.Context, q Querier, table, ledgerPath string) (Repor
 	if err != nil {
 		return Report{}, err
 	}
-	out, err := q.Query(ctx, "SELECT event_id, count() FROM "+table+" GROUP BY event_id FORMAT TSV", nil)
-	if err != nil {
-		return Report{}, err
-	}
-	stored, err := parseCounts(out)
+	stored, err := StoredEvents(ctx, q, table)
 	if err != nil {
 		return Report{}, err
 	}
 	return compare(given, stored), nil
+}
+
+// StoredEvents returns how often each event_id is in table.
+func StoredEvents(ctx context.Context, q Querier, table string) (map[string]int, error) {
+	out, err := q.Query(ctx, "SELECT event_id, count() FROM "+table+" GROUP BY event_id FORMAT TSV", nil)
+	if err != nil {
+		return nil, err
+	}
+	return parseCounts(out)
+}
+
+// CompareServers compares the tables of several servers that should all hold
+// the same events. An event is lost if no server has it, and a duplicate if
+// one server has it twice. A server is incomplete if it lacks an event that
+// another one has.
+func CompareServers(given []ledger.Row, tables []map[string]int) Report {
+	most := map[string]int{}
+	for _, t := range tables {
+		for id, n := range t {
+			most[id] = max(most[id], n)
+		}
+	}
+	incomplete := 0
+	for _, t := range tables {
+		if len(t) < len(most) {
+			incomplete++
+		}
+	}
+	rep := compare(given, most)
+	rep.SLI["incomplete_servers"] = float64(incomplete)
+	return rep
 }
 
 func parseCounts(tsv string) (map[string]int, error) {

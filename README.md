@@ -8,7 +8,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 - **Real failures, real server.** A ClickHouse 26.8 LTS process on your machine, killed with SIGKILL at the worst moment.
 - **Same game as [Kafka Quest](https://github.com/HyunWooZZ/kafka_101)**, same studio, next system.
 
-> 🚧 Under construction: **Act 1 is playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
+> 🚧 Under construction: **L1 to L6 are playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
 
 | Level | You learn |
 |---|---|
@@ -17,6 +17,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 | [L3 The Slow Dashboard](docs/levels/L3-the-slow-dashboard.md) | Sorting keys, types, projections |
 | [L4 The Numbers Changed](docs/levels/L4-the-numbers-changed.md) | Updates as rows, `FINAL`, really erasing data |
 | [L5 Totals While You Sleep](docs/levels/L5-totals-while-you-sleep.md) | Materialized views that survive a bad night |
+| [L6 One Server Is Not Enough](docs/levels/L6-one-server-is-not-enough.md) | Replication, Keeper, replacing a lost server |
 
 ## Start
 
@@ -42,12 +43,13 @@ quest show                    # what to do now
 | `quest hint <id>` | Reveal the next hint (costs points when you pass; later hints cost more) |
 | `quest up` / `quest down` | Start or stop the ClickHouse server. Your tables are kept |
 | `quest sql` | Open a SQL client. `quest sql -q "SELECT 1"` runs one query |
+| `quest up --cluster` | Start the three servers of Act 2. `up`, `down`, and `sql` take `--server 2` for one of them |
 | `quest reset <level>` | Restore a level's starter code (`--notes` resets notes too) |
 | `quest doctor` | Diagnose the lab |
 | `quest pledge` | Declare a no-AI run (shown as a badge) |
 | `quest save` | Commit your record (`record/`) to push to your own repository |
 
-Quests run in the database `studio`, which is emptied before every check. Keep your own tables in `default`.
+Quests run in the database `studio`, which is emptied before every check. Keep your own tables in `default`. The cluster of Act 2 starts every check with empty disks.
 
 ## For people who build the course
 

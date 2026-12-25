@@ -34,7 +34,7 @@ for level in "${levels[@]}"; do
   code=0
   (
     cd "$work"
-    export PATH="$work/bin:$PATH" QUEST_HTTP_PORT=$((port - 1000)) QUEST_TCP_PORT=$port
+    export PATH="$work/bin:$PATH" QUEST_HTTP_PORT=$((port - 1000)) QUEST_TCP_PORT=$port QUEST_CLUSTER_PORT=$((17000 + ${level#L} * 50))
     quest up >/dev/null
     code=0
     bash -euo pipefail commands.sh </dev/null >output.log 2>&1 || code=$?

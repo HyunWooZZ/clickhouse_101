@@ -72,6 +72,12 @@ type Quest struct {
 // learner's query Totals must show the right revenue per day, before and after
 // parts are merged.
 //
+// Kind "cluster": quest starts three empty servers, runs Schema on the first,
+// and sends the game's events to one server after another with the learner's
+// statement Insert. When a server is lost for good, a new one with an empty
+// disk takes its place, and quest runs the learner's Runbook. Graded by what
+// each server's table holds.
+//
 // Kind "answers": the learner looks into lab.game_events and writes what they
 // find into the quest's Answer section; quest asks the server for the truth.
 type Run struct {
@@ -87,6 +93,8 @@ type Run struct {
 	Totals  string   `yaml:"totals"`
 	Queries []Query  `yaml:"queries"`
 	Erase   bool     `yaml:"erase"`
+	Insert  string   `yaml:"insert"`
+	Runbook string   `yaml:"runbook"`
 	Answers []Answer `yaml:"answers"`
 }
 
@@ -138,6 +146,12 @@ func (s SLO) Met(v float64) bool {
 //
 // kill_server: the server crashes (SIGKILL) right after it acknowledged an
 // INSERT, and starts again after For.
+//
+// restart_server (cluster runs): server 2 crashes and starts again after For.
+//
+// lose_server (cluster runs): server 1 crashes right after it acknowledged an
+// INSERT, while the link to the others is slow, and its disk is gone. After
+// For, a new server 1 with an empty disk is up.
 type ChaosStep struct {
 	At     Duration `yaml:"at"`
 	Action string   `yaml:"action"`

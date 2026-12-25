@@ -1,0 +1,34 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L6-1:
+  review: |
+    With one server down, everything works, and the server catches up by itself when it is back. With two down, the
+    last one still answers queries, but Keeper has no majority, so the table is read-only.
+
+L6-2:
+  hints:
+    - "Count the rows on each server after a check. Do the three numbers add up to all events, or is each of them all events?"
+    - "ON CLUSTER sends the statement to every server, and no rows. Rows are copied by the engine: https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replication"
+    - "Done when: the engine is a Replicated one, its path is the same on all three servers, and its replica name is different on each. Look at total_replicas in system.replicas: if it says 1, the servers do not know that they hold the same table."
+  review: |
+    ReplicatedMergeTree('/clickhouse/tables/{shard}/game_events', '{replica}'): the path says which table it is, the
+    name says which copy. With {replica} in the path as well, every server would be a table of its own. Server 2
+    fetched what it had missed by itself, because its disk still knew the table.
+
+L6-3:
+  hints:
+    - "Two separate problems. Which rows are lost is decided before the crash, by what OK means. Whether server 1 is complete is decided afterwards, by the runbook."
+    - "For the INSERT: how many copies must exist before the loader hears OK, so that one lost disk is harmless and one server that is down does not stop you? https://clickhouse.com/docs/reference/settings/session-settings/insert-quorum"
+    - "For the runbook: read what server 1 answers to CREATE TABLE. Its name is still taken by the dead copy. A healthy server can make Keeper forget it: look for DROP REPLICA in https://clickhouse.com/docs/reference/statements/system"
+  review: |
+    insert_quorum = 2 (or 'auto') makes OK mean "two disks have it". Three would mean that one lost server stops every
+    INSERT. The new server needs its name back first: SYSTEM DROP REPLICA 'server1' FROM TABLE ... on server 2 or 3, then
+    the same CREATE TABLE on server 1. It then fetches every part by itself. The guide shows a case that is still open.
+
+L6-4:
+  review: |
+    1. None: two members need both for a majority. Three survive the loss of one. Four are no better than three.
+    2. Not against mistakes: a DROP TABLE or a wrong DELETE reaches every copy. Backups do, kept somewhere else.
+    3. Only that they may be anywhere from nowhere to everywhere. Send the identical batch again, and then check that the rows are really there.
