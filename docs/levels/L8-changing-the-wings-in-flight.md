@@ -88,7 +88,10 @@ quest sql --server 1 -q "
   ENGINE = ReplicatedMergeTree('/clickhouse/tables/{shard}/notes', '{replica}') ORDER BY id"
 quest sql --server 1 -q "INSERT INTO default.notes (id) VALUES (1)"
 quest down --server 3
+sleep 10
 ```
+
+The pause is for the Keepers: if server 3 led them, the other two need some seconds to elect a new one, and until then no `ON CLUSTER` works.
 
 Add a column on all three servers. The setting makes the command wait for 5 seconds instead of 180:
 
