@@ -264,8 +264,9 @@ type Error struct{ Text string }
 func (e *Error) Error() string { return e.Text }
 
 // client keeps no idle connections: a stopping server waits for them, and
-// after a crash they are broken.
-var client = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+// after a crash they are broken. It asks for plain answers: an error that comes
+// in the middle of a compressed one cannot be read.
+var client = &http.Client{Transport: &http.Transport{DisableKeepAlives: true, DisableCompression: true}}
 
 // Query runs one statement over HTTP and returns its output without the last
 // newline.

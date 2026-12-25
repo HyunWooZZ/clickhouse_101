@@ -18,9 +18,11 @@
     <!-- A stopping server waits this long for open connections (30 s by default). -->
     <shutdown_wait_unfinished>2</shutdown_wait_unfinished>
 
-    <!-- Small enough for a laptop or a Codespace next to an editor. Not less: on
-         x86-64 a server at 1 GB refuses every query, even SELECT 1. -->
+    <!-- Small enough for a laptop or a Codespace next to an editor. By default the
+         server loads its whole executable into memory on Linux, which counts
+         towards the limit: on x86-64 a server then refuses even SELECT 1. -->
     <max_server_memory_usage>2000000000</max_server_memory_usage>
+    <mlock_executable>false</mlock_executable>
     <mark_cache_size>67108864</mark_cache_size>
 
     <!-- Merged parts normally stay on disk for 8 minutes. Quests make many
