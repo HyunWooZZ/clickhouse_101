@@ -41,8 +41,22 @@ jobs:
           path: |
             bin/clickhouse
             bin/prometheus
-          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-clickhouse.sh', 'scripts/get-prometheus.sh') }}
       - run: make tools
+      - name: Keep MySQL
+        uses: actions/cache@v6
+        with:
+          path: bin/mysql
+          key: mysql-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-mysql.sh') }}
+      - name: Install MySQL
+        run: make tools-mysql
+      - name: Keep Kafka
+        uses: actions/cache@v6
+        with:
+          path: bin/kafka
+          key: kafka-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-kafka.sh') }}
+      - name: Install Kafka
+        run: make tools-kafka
 
   test:
     needs: list
@@ -64,8 +78,22 @@ jobs:
           path: |
             bin/clickhouse
             bin/prometheus
-          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-clickhouse.sh', 'scripts/get-prometheus.sh') }}
       - run: make tools
+      - name: Keep MySQL
+        uses: actions/cache@v6
+        with:
+          path: bin/mysql
+          key: mysql-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-mysql.sh') }}
+      - name: Install MySQL
+        run: make tools-mysql
+      - name: Keep Kafka
+        uses: actions/cache@v6
+        with:
+          path: bin/kafka
+          key: kafka-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-kafka.sh') }}
+      - name: Install Kafka
+        run: make tools-kafka
       - name: Vet and unit tests
         run: |
           test -z "$(gofmt -l .)" || { gofmt -l .; echo "::error::run gofmt"; exit 1; }
@@ -115,8 +143,26 @@ jobs:
           path: |
             bin/clickhouse
             bin/prometheus
-          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-*.sh') }}
+          key: tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-clickhouse.sh', 'scripts/get-prometheus.sh') }}
       - run: make tools build
+      - name: Keep MySQL
+        if: startsWith(matrix.part.level, 'L15-')
+        uses: actions/cache@v6
+        with:
+          path: bin/mysql
+          key: mysql-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-mysql.sh') }}
+      - name: Install MySQL
+        if: startsWith(matrix.part.level, 'L15-')
+        run: make tools-mysql
+      - name: Keep Kafka
+        if: startsWith(matrix.part.level, 'L16-')
+        uses: actions/cache@v6
+        with:
+          path: bin/kafka
+          key: kafka-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/get-kafka.sh') }}
+      - name: Install Kafka
+        if: startsWith(matrix.part.level, 'L16-')
+        run: make tools-kafka
       - run: bin/quest doctor && bin/quest down
       - name: Verify ${{ matrix.part.level }}
         env:

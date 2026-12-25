@@ -40,16 +40,19 @@ type Server struct {
 	// smallKeepFree is how much of the real disk's free space the disk "small"
 	// does not offer.
 	smallKeepFree int64
+	// kafkaPort is where the lab's Kafka is, or 0 for a server that has none.
+	kafkaPort int
 }
 
 // New returns the lab server of the course at root. The ports are not
 // ClickHouse's defaults, so the lab does not collide with another server.
 func New(root string) *Server {
 	return &Server{
-		Bin:      filepath.Join(root, "bin", "clickhouse"),
-		Dir:      filepath.Join(root, ".quest", "server"),
-		HTTPPort: port("QUEST_HTTP_PORT", 28123),
-		TCPPort:  port("QUEST_TCP_PORT", 29000),
+		Bin:       filepath.Join(root, "bin", "clickhouse"),
+		Dir:       filepath.Join(root, ".quest", "server"),
+		HTTPPort:  port("QUEST_HTTP_PORT", 28123),
+		TCPPort:   port("QUEST_TCP_PORT", 29000),
+		kafkaPort: kafkaPort(),
 	}
 }
 
@@ -102,6 +105,11 @@ func (s *Server) Start(ctx context.Context) error {
 	}
 	if err := s.writeConfig(); err != nil {
 		return err
+	}
+	if s.kafkaPort != 0 {
+		if err := writeKafkaConfig(s.Dir, s.kafkaPort); err != nil {
+			return err
+		}
 	}
 	out, err := os.OpenFile(filepath.Join(s.Dir, "stderr.log"), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	if err != nil {

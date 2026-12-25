@@ -34,10 +34,13 @@ for level in "${levels[@]}"; do
   # The same for the cluster's metrics (28304 to 28306) and Prometheus (28307).
   cluster=$((17000 + ${level#L} * 50))
   for i in 4 5 6 7; do sed -i.bak "s/127\.0\.0\.1:2830$i/127.0.0.1:$((cluster + i))/g" "$work/commands.sh"; done
+  # And for Kafka.
+  kafka=$((30000 + ${level#L} * 2))
+  sed -i.bak "s/127\.0\.0\.1:29092/127.0.0.1:$kafka/g" "$work/commands.sh"
   code=0
   (
     cd "$work"
-    export PATH="$work/bin:$PATH" QUEST_HTTP_PORT=$((port - 1000)) QUEST_TCP_PORT=$port QUEST_CLUSTER_PORT=$cluster
+    export PATH="$work/bin:$PATH" QUEST_HTTP_PORT=$((port - 1000)) QUEST_TCP_PORT=$port QUEST_CLUSTER_PORT=$cluster QUEST_KAFKA_PORT=$kafka
     quest up >/dev/null
     code=0
     bash -euo pipefail commands.sh </dev/null >output.log 2>&1 || code=$?

@@ -43,8 +43,8 @@ Act SLA: *서버 한 대가 디스크째 사라져도 정산 테이블은 모든
 | 레벨 | 배우는 것 | 보스전 후보 | 채점 후보 |
 |---|---|---|---|
 | [L14 Who May See What](../levels/L14-who-may-see-what.md) ✅ | 역할과 최소 권한, 컬럼 권한, row policy, 뷰의 definer, 비밀번호 교체, 감사 기록 | 퇴사자의 계정과 새어 나간 비밀번호를 업무를 멈추지 않고 막고, 누가 이메일을 읽었는지 답한다 | 새는 쿼리, 남의 나라 행, 남는 권한, 거절된 일, 열린 문, 감사 답 |
-| L15 The MySQL Next Door | MySQL에서 첫 적재와 변경 따라가기, 타입, 삭제 | 첫 적재 도중에 계속 바뀌는 원본 | 원본과의 차이, 뒤처진 시간 |
-| L16 Straight from Kafka | Kafka에서 적재, 오프셋과 중복 제거 토큰, 스키마 변경 | 재전송과 스키마 변경이 동시에 | 장부와 대조 |
+| [L15 The MySQL Next Door](../levels/L15-the-mysql-next-door.md) ✅ | MySQL에서 첫 적재와 변경 따라가기, 워터마크와 overlap, 삭제, 타입, 원본의 부담 | 첫 적재 도중의 변경, 삭제, 끊긴 동기화, 말없이 틀리는 타입 | 원본과의 차이, 남은 삭제 행, 틀린 컬럼, 중복, MySQL이 읽은 행 수 |
+| [L16 Straight from Kafka](../levels/L16-straight-from-kafka.md) ✅ | Kafka 테이블과 뷰, 그룹 오프셋, 깨진 메시지, 재처리 | 밤사이 형식이 바뀐 이벤트를 처음부터 다시 읽는 중에 커밋 직전 크래시 | 틀린 금액, 유실, 중복, 고치는 동안 안 보인 이벤트 |
 
 L16은 Kafka Quest의 토픽을 그대로 이어받아 두 과정을 잇는다.
 

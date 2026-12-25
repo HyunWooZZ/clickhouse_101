@@ -1,0 +1,33 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L15-1:
+  review: |
+    A comparison of a bare column with a value goes to MySQL, and its index does the rest. Put a function around the column,
+    and MySQL is asked for everything. Counting always happens here: even count() makes MySQL send a row for every order.
+
+L15-2:
+  hints:
+    - "Take an order that the check calls old, and compare its updated_at with the times at which sync ran. Was it there to be seen? Then ask MySQL what a sync asked it: quest mysql -q 'SELECT * FROM asked LIMIT 5'"
+    - "A sync may copy a row that it has copied before: the engine keeps the newest one. So look back a little further than you need. Only a comparison with the bare column reaches MySQL, and an alias with the column's name takes its place in WHERE. https://clickhouse.com/docs/reference/engines/table-engines/integrations/mysql"
+    - "Done when: sync.sql selects updated_at as it is, and asks for updated_at >= (SELECT max(updated_at) - INTERVAL 5 MINUTE FROM orders); and the view reads FROM orders FINAL."
+  review: |
+    updated_at says when a statement ran, not when others could see it. An overlap covers that, and the second that was not
+    over yet. It costs a few rows twice, and ReplacingMergeTree makes twice harmless.
+
+L15-3:
+  hints:
+    - "The check names each difference with an example. For the orders that are old: when did they change, and what ran at that moment? For the columns: quest mysql -q 'SHOW CREATE TABLE orders', next to yours."
+    - "Two SELECTs see two moments, and one SELECT sees one: https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html. A deleted row has no updated_at, but its ID is missing from the shop. And the engine can mark a row as deleted: https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replacingmergetree"
+    - "Done when: the first load is one INSERT; nightly.sql inserts the rows whose id is NOT IN (SELECT id FROM shop.orders) again with is_deleted = 1, and the engine is ReplacingMergeTree(updated_at, is_deleted); and the types are UInt32, Decimal(10, 2), DateTime('Asia/Seoul') filled with toDateTime(toString(created_at), 'Asia/Seoul'), and Nullable for paid_at."
+  review: |
+    The newest time you have is only a good place to go on from if everything before it is there. A load in parts breaks that,
+    and so does a mark that is written before the rows are. The types failed without a word, which is why you compare both
+    sides once, and then every night.
+
+L15-4:
+  review: |
+    1. Another order changed in the same second after the sync had read it, or a transaction was committed later than its updated_at says. Look back further than the longest transaction (>= newest - 5 minutes). Rows then arrive twice, so the table must not mind: ReplacingMergeTree with updated_at as its version, read with FINAL.
+    2. Compare all IDs at night: one pass over the shop's primary key. Let the shop mark rows instead of deleting them, or note deletions in a table of its own: a change to their code or a trigger. Read the binary log (Debezium and Kafka): no query at all, and a system more to run.
+    3. Ask MySQL, not ClickHouse: its slow log or performance_schema shows the statement it got. If the WHERE is missing there, something in yours stands between the column and the value: a function, a calculation, or an alias with the column's name.

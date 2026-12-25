@@ -25,6 +25,8 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 | [L12 Stuck](docs/levels/L12-stuck.md) | Mutations that never finish, a replica that Keeper forgot, rows waiting in `detached/` |
 | [L13 The Day After](docs/levels/L13-the-day-after.md) | Backups, their chain, and the way back when somebody drops the database |
 | [L14 Who May See What](docs/levels/L14-who-may-see-what.md) | Least privilege, row policies, views with a definer, rotating a password, auditing |
+| [L15 The MySQL Next Door](docs/levels/L15-the-mysql-next-door.md) | Copy a service's table and keep it right: late commits, deletes, types |
+| [L16 Straight from Kafka](docs/levels/L16-straight-from-kafka.md) | Kafka tables, offsets, broken messages, a replay nobody notices |
 
 ## Start
 
@@ -52,6 +54,8 @@ quest show                    # what to do now
 | `quest sql` | Open a SQL client. `quest sql -q "SELECT 1"` runs one query |
 | `quest up --prometheus` | Start the cluster and Prometheus with the alerts of L9 |
 | `quest up --cluster` | Start the three servers of Act 2. `up`, `down`, and `sql` take `--server 2` for one of them |
+| `quest up --mysql`, `quest mysql` | Start ClickHouse and MySQL, and ask MySQL (L15; install it with `make tools-mysql`) |
+| `quest up --kafka` | Start ClickHouse and Kafka (L16; install it with `make tools-kafka`) |
 | `quest reset <level>` | Restore a level's starter code (`--notes` resets notes too) |
 | `quest doctor` | Diagnose the lab |
 | `quest pledge` | Declare a no-AI run (shown as a badge) |

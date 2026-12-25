@@ -113,7 +113,7 @@ base=$((${number#L} * 10))
 # clients.
 ports() {
   export QUEST_HTTP_PORT=$((28400 + base + $1)) QUEST_TCP_PORT=$((29400 + base + $1))
-  export QUEST_CLUSTER_PORT=$((18000 + base * 50 + $1 * 50))
+  export QUEST_CLUSTER_PORT=$((18000 + base * 50 + $1 * 50)) QUEST_KAFKA_PORT=$((30000 + base * 4 + $1 * 2))
 }
 failures=0
 results=0

@@ -1,0 +1,33 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L16-1:
+  review: |
+    The Kafka table is a consumer with columns. It keeps no rows and no position: the rows are where the view puts them, and
+    the position is in Kafka, under the name of the consumer group. The second SELECT found nothing, because the consumer had
+    moved on. But a SELECT commits nothing, so the view began with the first message again.
+
+L16-2:
+  hints:
+    - "The check prints which event types are missing. For the broken ones, look at what the table itself says: SELECT table, exceptions.text FROM system.kafka_consumers. Then compare: what does a skipped message leave behind there?"
+    - "There is a mode in which a broken message becomes a row of its own, with two more columns for its text and its error. Several views can read one Kafka table, each with its own WHERE. How long a block waits is a setting, too: https://clickhouse.com/docs/reference/engines/table-engines/integrations/kafka"
+    - "Done when: the table has kafka_handle_error_mode = 'stream' instead of kafka_skip_broken_messages, and kafka_flush_interval_ms = 1000; events_mv has only WHERE length(_error) = 0; and a second view writes _raw_message and _error to broken_messages WHERE length(_error) > 0."
+  review: |
+    Three quiet losses: an event type that did not exist when somebody wrote the view, messages that were skipped without an
+    exception, and 7.5 seconds of waiting that no error shows. A pipeline needs a place for everything it does not want.
+
+L16-3:
+  hints:
+    - "Look at the group from Kafka's side: bin/kafka/bin/kafka-consumer-groups.sh --bootstrap-server 127.0.0.1:29092 --describe --all-groups. Dropping a table changes nothing there. What would a group say that has never read anything?"
+    - "After the crash, a block comes again, together with newer messages, so it is another block. Only the rows themselves can say that they are the same: https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replacingmergetree. And readers need not wait in an empty table while you fill a new one."
+    - "Done when: a new ReplacingMergeTree table with event_id in its key, a new Kafka table with the field price and a new kafka_group_name, and a view between them fill up next to the old ones; the script waits until the new table has every event the old one shows; and then CREATE OR REPLACE VIEW studio.events reads the new table with FINAL."
+  review: |
+    The offsets belong to the group, so a new group reads from the start. A replay and a crash are the same thing for a table:
+    rows that come again. Once the key of the table says which rows are the same, both are harmless.
+
+L16-4:
+  review: |
+    1. At least once. The block is written first and the offsets are committed after that, so a crash in between brings the block again. Kill the server at that moment and count: SELECT count() - uniqExact(event_id).
+    2. Read the topic again as a new consumer group, through the repaired view, into a table that knows duplicates by a key, and then move the readers. The topic must still have the week: compare its retention.ms with the age of the bug, before you do anything else.
+    3. Kafka first: does the topic get new messages, and does the lag of the group grow? Then system.kafka_consumers: is there an assignment, when was the last poll and the last commit, what do the exceptions say? Then the views: is one attached, and does its WHERE let the messages through? No error and no lag means that somebody reads the messages and drops them.

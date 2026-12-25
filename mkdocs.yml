@@ -132,6 +132,18 @@ nav:
           - "🔵 L14-2 · Enough, and nothing more": quests/L14-2.md
           - "💀 L14-3 · A bad Monday": quests/L14-3.md
           - "🧠 L14-4 · Interview prep": quests/L14-4.md
+      - L15 The MySQL Next Door:
+          - Guide: levels/L15-the-mysql-next-door.md
+          - "🟢 L15-1 · Who does the work?": quests/L15-1.md
+          - "🔵 L15-2 · Keep up with the shop": quests/L15-2.md
+          - "💀 L15-3 · Not a day like in the docs": quests/L15-3.md
+          - "🧠 L15-4 · Interview prep": quests/L15-4.md
+      - L16 Straight from Kafka:
+          - Guide: levels/L16-straight-from-kafka.md
+          - "🟢 L16-1 · A table that stores nothing": quests/L16-1.md
+          - "🔵 L16-2 · Quiet is not healthy": quests/L16-2.md
+          - "💀 L16-3 · The night nobody was told about": quests/L16-3.md
+          - "🧠 L16-4 · Interview prep": quests/L16-4.md
   - 한국어:
       - 레벨 맵: ko/curriculum.md
       - 설계: ko/design.md

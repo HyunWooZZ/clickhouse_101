@@ -1,0 +1,117 @@
+id: L15
+act: 4
+title: The MySQL Next Door
+book: "Docs: MySQL table engine, ReplacingMergeTree"
+guide: docs/levels/L15-the-mysql-next-door.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the analysts, and to the team that runs the shop:
+  - The orders in ClickHouse say what the shop's MySQL says, a sync later.
+  - Our copy costs the shop's database next to nothing while customers are there.
+
+quests:
+  - id: L15-1
+    type: tutorial
+    title: Who does the work?
+    points: 10
+    goal: |
+      Read the shop's MySQL table from ClickHouse, and then ask MySQL what it was asked. Some
+      conditions travel to MySQL, and some do not. The commands are in the guide.
+    read: ["1. A table that lives somewhere else", "2. What MySQL is asked"]
+    predict: ["L15-1 Prediction"]
+    answer: ["L15-1 Observation"]
+
+  - id: L15-2
+    type: mission
+    title: Keep up with the shop
+    points: 30
+    goal: |
+      The shop's orders are copied once, and then a sync brings what has changed, every ten seconds.
+      Some orders stay old for ever, some are there twice, and the shop's team complains about the
+      load. Miss nothing, and ask for little.
+    read: ["2. What MySQL is asked", "3. Changed since when?", "4. Copying twice is fine"]
+    steps:
+      - {id: a, title: "Miss no change", slos: [differing_orders]}
+      - {id: b, title: "Show every order once", slos: [double_orders]}
+      - {id: c, title: "Let MySQL use its index", slos: [mysql_rows_read]}
+    predict: ["L15-2 Prediction"]
+    run:
+      kind: shop
+      schema: levels/L15-the-mysql-next-door/schema.sql
+      files:
+        first_load: levels/L15-the-mysql-next-door/first-load.sql
+        sync: levels/L15-the-mysql-next-door/sync.sql
+      table: orders_now
+      timeout: 300s
+    slos:
+      - sli: differing_orders
+        op: "<="
+        target: 0
+        unit: orders
+        why: Nothing corrects a change that was missed. The order stays wrong until it changes again.
+      - sli: double_orders
+        op: "<="
+        target: 0
+        unit: orders
+        why: Every sum over the orders would count them twice, until some merge.
+      - sli: mysql_rows_read
+        op: "<="
+        target: 200000
+        unit: rows
+        why: All syncs together must cost less than one full copy, or we could copy everything each time.
+
+  - id: L15-3
+    type: boss
+    title: Not a day like in the docs
+    points: 50
+    goal: |
+      Now the shop does not wait for you. Orders change while the first load runs, some are deleted,
+      and two syncs break. Then finance puts both tables next to each other, column by column. Both
+      have to say the same.
+    read: ["3. Changed since when?", "5. A deleted row does not tell anybody", "6. Types that almost fit"]
+    predict: ["L15-3 Prediction"]
+    answer: ["L15-3 Retrospective"]
+    run:
+      kind: shop
+      stage: boss
+      schema: levels/L15-the-mysql-next-door/schema.sql
+      files:
+        first_load: levels/L15-the-mysql-next-door/first-load.sql
+        sync: levels/L15-the-mysql-next-door/sync.sql
+        nightly: levels/L15-the-mysql-next-door/nightly.sql
+      table: orders_now
+      timeout: 300s
+    slos:
+      - sli: differing_orders
+        op: "<="
+        target: 0
+        unit: orders
+        why: A change that was missed on such a day is one that nobody finds later.
+      - sli: ghost_orders
+        op: "<="
+        target: 0
+        unit: orders
+        why: Orders that do not exist still count as revenue.
+      - sli: wrong_columns
+        op: "<="
+        target: 0
+        unit: columns
+        why: Finance adds amounts up by day. A cent or nine hours off is a wrong report.
+      - sli: double_orders
+        op: "<="
+        target: 0
+        unit: orders
+        why: Every sum over the orders would count them twice, until some merge.
+      - sli: mysql_rows_read
+        op: "<="
+        target: 300000
+        unit: rows
+        why: One look at the whole table a night is fine, and that is 200,000 rows. More is not.
+
+  - id: L15-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L15-4 Quiz 1", "L15-4 Quiz 2", "L15-4 Quiz 3"]
