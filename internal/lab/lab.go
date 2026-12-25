@@ -88,12 +88,7 @@ func (s *Server) Start(ctx context.Context) error {
 			return err
 		}
 	}
-	memory := "2000000000"
-	if s.cluster != "" {
-		memory = "1000000000" // there are three of them
-	}
 	conf := strings.NewReplacer(
-		"{{memory}}", memory,
 		"{{cluster}}", strings.ReplaceAll(s.cluster, "{{dir}}", s.Dir),
 		"{{dir}}", s.Dir,
 		"{{http_port}}", strconv.Itoa(s.HTTPPort),
@@ -134,9 +129,15 @@ var errGone = errors.New("the server is gone")
 func (s *Server) waitReady(ctx context.Context, exited <-chan error) error {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
+	refusal := "" // it runs, but answers this
 	for {
-		if out, err := s.Query(ctx, "SELECT 1", nil); err == nil && out == "1" {
+		out, err := s.Query(ctx, "SELECT 1", nil)
+		if err == nil && out == "1" {
 			return nil
+		}
+		var answer *Error
+		if errors.As(err, &answer) {
+			refusal, _, _ = strings.Cut(answer.Text, "\n")
 		}
 		select {
 		case err := <-exited:
@@ -144,8 +145,11 @@ func (s *Server) waitReady(ctx context.Context, exited <-chan error) error {
 			return fmt.Errorf("the ClickHouse server stopped while starting: %v\n%s", err, b[max(0, len(b)-1500):])
 		case <-ctx.Done():
 			errLog := filepath.Join(s.Dir, "server.err.log")
+			if refusal != "" {
+				return fmt.Errorf("the ClickHouse server refuses every query: %s\nSee %s", refusal, errLog)
+			}
 			b, _ := os.ReadFile(errLog)
-			return fmt.Errorf("the ClickHouse server does not answer; see %s, which ends with:\n%s", errLog, b[max(0, len(b)-1500):])
+			return fmt.Errorf("the ClickHouse server does not answer; %s ends with:\n%s", errLog, b[max(0, len(b)-1500):])
 		case <-time.After(50 * time.Millisecond):
 		}
 		if exited == nil && s.pid() == 0 {

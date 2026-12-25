@@ -10,7 +10,7 @@ The settlement table lived on one server, until that server was down for an afte
 
 ## The lab from here on
 
-Act 2 has a cluster: three servers on your machine, each with its own port, its own directory as its disk, and its own Keeper. It needs about 2 GB of free memory.
+Act 2 has a cluster: three servers on your machine, each with its own port, its own directory as its disk, and its own Keeper. It needs about 2 GB of free memory on Apple Silicon, and more on x86-64.
 
 | Command | What it does |
 |---|---|
