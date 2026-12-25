@@ -35,7 +35,7 @@ Act SLA: *서버 한 대가 디스크째 사라져도 정산 테이블은 모든
 | L9 The Pager | `system` 테이블, Prometheus 지표, 알람 규칙 | 조용한 밤에는 울리지 않고, 장애마다 제때 울려야 한다 | 놓친 장애, 헛알람, 알아챈 시간 |
 | L10 The Disk Fills Up | 압축 코덱, TTL, 파티션 삭제, 용량 계산 | 디스크가 가득 차서 머지도 못 하는 서버 | 디스크 크기, 지우면 안 되는 행, 예측과 실제의 차이 |
 | L11 The Query That Ate the Server | JOIN과 집계의 메모리, 디스크로 넘기기, 설정 프로필, 쿼터 | 분석가의 쿼리 하나가 적재를 멈춘다 | 최고 메모리, 거절된 INSERT, 쿼리의 답 |
-| L12 Stuck | 끝나지 않는 mutation, 밀린 머지, 복제 큐, `detached` 파트 | 원인이 다른 세 가지가 한꺼번에 | 남은 mutation과 큐, 되살린 행 |
+| L12 Stuck | 끝나지 않는 mutation, 밀린 머지, 복제 큐, `detached` 파트(L6에서 잰 `noquorum_` 파트 되살리기) | 원인이 다른 세 가지가 한꺼번에 | 남은 mutation과 큐, 되살린 행 |
 | L13 The Day After | 백업과 복구, 증분 백업, 복구 훈련 | 누군가 `DROP TABLE ... ON CLUSTER`를 실행했다 | 잃은 시간(RPO), 되살린 시간(RTO) |
 
 ## Act 4. 서비스 데이터

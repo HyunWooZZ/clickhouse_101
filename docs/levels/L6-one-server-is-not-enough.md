@@ -133,7 +133,9 @@ bash levels/L6-one-server-is-not-enough/replace.sh
 | A flag for all tables | Copy the metadata files from a healthy server, set `force_restore_data`, restart | Many tables that were all replicated |
 | A `Replicated` database | The new server joins the database and gets its tables by itself | New clusters: table definitions are replicated, too |
 
-**What our setup still loses.** We measured a trap in ClickHouse 26.8.74 that `insert_quorum = 2` alone does not close. A server takes a batch, dies *before* a second copy exists, and the loader correctly hears no OK. It sends the same batch to another server. For some seconds the answer is "Unknown quorum status". After that it is **OK, although no server has the rows**: the batch counts as known, and the part that nobody can deliver any more was given up. In our runs the rows did not come back even when the server did.
+**What our setup still loses.** We measured a trap in ClickHouse 26.8.74 that `insert_quorum = 2` alone does not close. A server takes a batch, dies *before* a second copy exists, and the loader correctly hears no OK. It sends the same batch to another server. For some seconds the answer is "Unknown quorum status". After that it is **OK, although no table has the rows**: the batch counts as known, and the part that nobody could deliver was given up.
+
+If the server comes back with its disk, it does not put the part back either. It moves it aside, as `noquorum_all_...` in `system.detached_parts`. An operator who knows this can save the rows: rename the part's directory in `detached/` to the name without `noquorum_`, and run `ALTER TABLE ... ATTACH PART '...'`. If the disk is gone, so are the rows.
 
 So treat an INSERT without an answer as an open question, not as "try until OK": after the retry, look whether the batch is in the table, for example by a batch ID or its first and last `event_id`. With `insert_quorum_parallel = 0` we got no false OK. Instead, every INSERT was refused until the lost server was back.
 

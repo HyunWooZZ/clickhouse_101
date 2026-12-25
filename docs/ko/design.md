@@ -88,12 +88,12 @@
 
 | 복제와 응답 | 기본값(`insert_quorum=0`)은 한 서버에만 있어도 OK다. 전송이 멈춘 사이 서버가 사라지면 그 배치는 없어진다. `insert_quorum=2`는 두 번째 사본이 생긴 뒤에 OK를 준다 |
 | Keeper 과반 상실 | 조회는 된다. INSERT는 재시도하느라 40초 넘게 답이 없고, `insert_keeper_max_retries=0`이면 몇 초 안에 거절된다(`TABLE_IS_READ_ONLY`) |
-| 거짓 OK | `insert_quorum=2`인 INSERT를 받은 서버가 두 번째 사본이 생기기 전에 죽고, 같은 배치를 다른 서버에 다시 보내면: 몇 초 동안 `Unknown quorum status`, 그 뒤에는 **OK인데 행은 어디에도 없다.** sync와 async 모두 같았고, 죽은 서버가 디스크째 돌아와도 행은 돌아오지 않았다. `insert_quorum_parallel=0`은 거짓 OK 대신 그 서버가 돌아올 때까지 모든 INSERT를 거절했다 |
+| 거짓 OK | `insert_quorum=2`인 INSERT를 받은 서버가 두 번째 사본이 생기기 전에 죽고, 같은 배치를 다른 서버에 다시 보내면: 몇 초 동안 `Unknown quorum status`, 그 뒤에는 **OK인데 어느 테이블에도 행이 없다.** sync와 async 모두 같았다. 죽은 서버가 디스크째 돌아오면 그 파트는 `detached/noquorum_...`으로 치워진다. 폴더 이름에서 `noquorum_`을 떼고 `ATTACH PART`를 하면 세 서버에 되살아난다. `insert_quorum_parallel=0`은 거짓 OK 대신 그 서버가 돌아올 때까지 모든 INSERT를 거절했다 |
 
 ## 6. 아직 정하지 않았거나 확인하지 않은 것
 
 - **돌려 본 곳:** 8 GB Apple Silicon Mac, 그리고 그 위의 Linux(arm64) 컨테이너(메모리 1.7 GB 제한)에서 다섯 레벨이 모두 예상대로 갈렸다. GitHub Actions(x86-64)에서도 2026-12-25에 45개 결과가 모두 예상과 같았다(두 번째 실행에서 크래시 시점 문제가 드러나 고쳤다. [4절](#4)). L3에서 읽은 행 수와 테이블 크기는 세 곳에서 똑같았다. Codespaces(dev container)에서는 아직 돌려 보지 않았다.
-- **거짓 OK의 원인:** 알려진 버그인지 찾아보지 않았다. L6은 이 순간을 피해서 장애를 내고, 가이드에서만 설명한다.
+- **거짓 OK의 원인:** 공식 문서와 웹 검색에서는 설명을 찾지 못했다. ClickHouse 이슈 목록은 아직 뒤져 보지 않았다. L6은 이 순간을 피해서 장애를 내고, 가이드에서만 설명한다.
 - **Kubernetes:** operator를 어느 레벨에서 다룰지. ClickHouse 공식 operator와 Altinity operator는 이름과 CRD만 확인했고 써 보지 않았다.
 - **문서 사이트:** 아직 없다. `quest show`는 저장소의 `docs/`를 가리키고, 공개한 뒤 `internal/quest/brief.go`의 `guideSite`를 채우면 웹 주소로 바뀐다. 공개용 워크플로(`docs.yml`)도 그때 옮긴다.
 - **영어 설계 문서:** 한국어판만 있다.

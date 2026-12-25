@@ -144,6 +144,9 @@ func (s *Server) waitReady(ctx context.Context, exited <-chan error) error {
 			b, _ := os.ReadFile(filepath.Join(s.Dir, "stderr.log"))
 			return fmt.Errorf("the ClickHouse server stopped while starting: %v\n%s", err, b[max(0, len(b)-1500):])
 		case <-ctx.Done():
+			if errors.Is(ctx.Err(), context.Canceled) {
+				return ctx.Err() // Ctrl-C: nothing is wrong with the server
+			}
 			errLog := filepath.Join(s.Dir, "server.err.log")
 			if refusal != "" {
 				return fmt.Errorf("the ClickHouse server refuses every query: %s\nSee %s", refusal, errLog)
