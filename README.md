@@ -8,7 +8,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 - **Real failures, real server.** A ClickHouse 26.8 LTS process on your machine, killed with SIGKILL at the worst moment.
 - **Same game as [Kafka Quest](https://github.com/HyunWooZZ/kafka_101)**, same studio, next system.
 
-> 🚧 Under construction: **L1 to L7 are playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
+> 🚧 Under construction: **L1 to L7 and L9 are playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
 
 | Level | You learn |
 |---|---|
@@ -19,13 +19,14 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 | [L5 Totals While You Sleep](docs/levels/L5-totals-while-you-sleep.md) | Materialized views that survive a bad night |
 | [L6 One Server Is Not Enough](docs/levels/L6-one-server-is-not-enough.md) | Replication, Keeper, replacing a lost server |
 | [L7 Too Big for One Server](docs/levels/L7-too-big-for-one-server.md) | Sharding keys, distributed queries, honest numbers |
+| [L9 The Pager](docs/levels/L9-the-pager.md) | Metrics, Prometheus, alerts that are worth waking up for |
 
 ## Start
 
 You need Go, JDK 25, and about 2 GB of free memory, on Linux or macOS. The dev container brings everything.
 
 ```bash
-make tools build              # ClickHouse into bin/, then quest and the Java programs
+make tools build              # ClickHouse and Prometheus into bin/, then quest and the Java programs
 export PATH="$PWD/bin:$PATH"  # the dev container does this for you
 quest doctor                  # is the lab healthy?
 quest status                  # levels and progress
@@ -44,6 +45,7 @@ quest show                    # what to do now
 | `quest hint <id>` | Reveal the next hint (costs points when you pass; later hints cost more) |
 | `quest up` / `quest down` | Start or stop the ClickHouse server. Your tables are kept |
 | `quest sql` | Open a SQL client. `quest sql -q "SELECT 1"` runs one query |
+| `quest up --prometheus` | Start the cluster and Prometheus with the alerts of L9 |
 | `quest up --cluster` | Start the three servers of Act 2. `up`, `down`, and `sql` take `--server 2` for one of them |
 | `quest reset <level>` | Restore a level's starter code (`--notes` resets notes too) |
 | `quest doctor` | Diagnose the lab |

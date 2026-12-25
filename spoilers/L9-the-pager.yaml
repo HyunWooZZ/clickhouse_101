@@ -1,0 +1,32 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L9-1:
+  review: |
+    Time. absolute_delay grows by one every second as long as server 2 lacks a row the others have, and falls to 0 when it
+    catches up. There was no error anywhere, and the queue held a single entry.
+
+L9-2:
+  hints:
+    - "Cause each case by hand and look at the server in trouble. For the second case, the tutorial showed you the number. For the third: does an INSERT that waits count as failed?"
+    - "ClickHouse knows when a replicated table cannot be written to. Look for the column is_readonly in https://clickhouse.com/docs/reference/system-tables/replicas and for a metric with a similar name on the /metrics page."
+    - "Done when: up == 0 finds the server that is gone, ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay above some seconds finds the one that falls behind, and ClickHouseMetrics_ReadonlyReplica > 0 finds the one that takes no INSERTs. Do not aggregate, or the page loses the label server."
+  review: |
+    Replication delay and ReadonlyReplica are the two numbers that move. The inherited rule on failed INSERTs stayed at 0
+    the whole time: an INSERT without Keeper waits and tries again. Rules that never fired are guesses until you cause the case.
+
+L9-3:
+  hints:
+    - "Go through your rules one by one. Which harmless event of the night makes each of them true, and for how long?"
+    - "A counter never goes down again until the server restarts, so a rule that compares one with 0 fires forever. Is a typo in somebody's query worth a page at all? For parts, look at ClickHouseAsyncMetrics_MaxPartCountForPartition."
+    - "Done when: the rule on failed queries no longer pages; up == 0 and ReadonlyReplica > 0 wait longer than a restart takes, with for: 8s or so; the delay has to pass more than the four seconds of a slow link; and a limit on parts lies between the 100 of a small script and the 1,000 at which ClickHouse slows INSERTs down."
+  review: |
+    Every page now stands for something that hurts, and waits longer than the longest harmless case. That costs some
+    seconds in each real incident, so the wait is a decision, not a habit. Failed queries are worth a ticket or a graph.
+
+L9-4:
+  review: |
+    1. A counter only goes up, so it stays above 0 until the server restarts. Use increase(...[5m]) or rate(...), compared with what is normal.
+    2. Nothing, and that looks like a quiet night. Watch from another machine, and page when the watcher's heartbeat stops.
+    3. Nothing, or a ticket. Nobody is hurt, and a busy server may simply be a well-used one. It matters for planning capacity.

@@ -26,16 +26,22 @@ const (
 // Cluster is three servers. Each also runs a Keeper, so losing a server loses a
 // vote, too. They are plain processes on one
 // machine, each with a directory of its own as its disk.
-type Cluster struct{ Servers []*Server }
+type Cluster struct {
+	Servers []*Server
+	root    string
+	base    int
+}
 
 // NewCluster returns the cluster of the course at root. It takes the ports
 // from QUEST_CLUSTER_PORT (28300) to 50 above.
 func NewCluster(root string) *Cluster {
-	return newCluster(filepath.Join(root, "bin", "clickhouse"), filepath.Join(root, ".quest", "cluster"), port("QUEST_CLUSTER_PORT", 28300))
+	c := newCluster(filepath.Join(root, "bin", "clickhouse"), filepath.Join(root, ".quest", "cluster"), port("QUEST_CLUSTER_PORT", 28300))
+	c.root = root
+	return c
 }
 
 func newCluster(bin, dir string, base int) *Cluster {
-	c := &Cluster{}
+	c := &Cluster{base: base}
 	for id := 1; id <= Size; id++ {
 		s := &Server{Bin: bin, Dir: filepath.Join(dir, fmt.Sprintf("server%d", id)), HTTPPort: base + id, TCPPort: base + 10 + id}
 		s.cluster = clusterConfig(base, id)
@@ -57,6 +63,14 @@ func clusterConfig(base, id int) string {
 		fmt.Fprintf(&keepers, "<node><host>127.0.0.1</host><port>%d</port></node>", keeper+(id+i-2)%Size+1)
 	}
 	return fmt.Sprintf(`<interserver_http_port>%[1]d</interserver_http_port>
+    <prometheus>
+        <endpoint>/metrics</endpoint>
+        <port>%[10]d</port>
+        <metrics>true</metrics>
+        <events>true</events>
+        <asynchronous_metrics>true</asynchronous_metrics>
+        <errors>true</errors>
+    </prometheus>
     <macros><shard>1</shard><replica>server%[2]d</replica></macros>
     <remote_servers replace="true"><%[3]s><shard><internal_replication>true</internal_replication>%[4]s</shard></%[3]s>
         <%[8]s>%[9]s</%[8]s></remote_servers>
@@ -72,7 +86,7 @@ func clusterConfig(base, id int) string {
     <!-- After session_timeout_ms without a sign of life, a server counts as gone
          (30 s by default). -->
     <zookeeper>%[7]s<session_timeout_ms>5000</session_timeout_ms><zookeeper_load_balancing>in_order</zookeeper_load_balancing></zookeeper>`,
-		interserver+id, id, ClusterName, replicas.String(), keeper+id, votes.String(), keepers.String(), ShardsName, shards.String())
+		interserver+id, id, ClusterName, replicas.String(), keeper+id, votes.String(), keepers.String(), ShardsName, shards.String(), base+3+id)
 }
 
 // each runs f for every server at the same time.

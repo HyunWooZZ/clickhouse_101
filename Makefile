@@ -1,8 +1,9 @@
 .PHONY: tools build test up down sql verify
 
-## tools: install the pinned ClickHouse into bin/
+## tools: install the pinned ClickHouse and Prometheus into bin/
 tools:
 	scripts/get-clickhouse.sh
+	scripts/get-prometheus.sh
 
 ## build: build quest into bin/, and the Java programs (this also downloads
 ## what they need, so the first quest starts fast)

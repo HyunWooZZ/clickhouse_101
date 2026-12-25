@@ -94,6 +94,13 @@ nav:
           - "🔵 L7-2 · The right key": quests/L7-2.md
           - "💀 L7-3 · A third of the truth": quests/L7-3.md
           - "🧠 L7-4 · Interview prep": quests/L7-4.md
+  - "Act 3: On call":
+      - L9 The Pager:
+          - Guide: levels/L9-the-pager.md
+          - "🟢 L9-1 · What a server says about itself": quests/L9-1.md
+          - "🔵 L9-2 · Somebody has to know": quests/L9-2.md
+          - "💀 L9-3 · Let me sleep": quests/L9-3.md
+          - "🧠 L9-4 · Interview prep": quests/L9-4.md
   - 한국어:
       - 레벨 맵: ko/curriculum.md
       - 설계: ko/design.md

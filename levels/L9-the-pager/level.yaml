@@ -1,0 +1,100 @@
+id: L9
+act: 3
+title: The Pager
+book: "Docs: Monitoring, Prometheus endpoint"
+guide: docs/levels/L9-the-pager.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the studio, and to the people on call:
+  - Somebody who can help knows about an incident before the players do, within 20 seconds of lab time.
+  - Nobody is woken up unless there is something to do.
+
+quests:
+  - id: L9-1
+    type: tutorial
+    title: What a server says about itself
+    points: 10
+    goal: |
+      Start the cluster with Prometheus, stop the copying to one server, and find the number that
+      grows: first in a system table, then as a metric over time. The commands are in the guide.
+    read: ["1. Three kinds of numbers", "2. From a number to a page"]
+    predict: ["L9-1 Prediction"]
+    answer: ["L9-1 Observation"]
+
+  - id: L9-2
+    type: mission
+    title: Somebody has to know
+    points: 30
+    goal: |
+      Three things go wrong in one night: a server is gone, a server no longer gets the others' rows,
+      and the last server standing takes no INSERTs. The rules we inherited look as if they cover it.
+      Make sure that each of the three pages somebody, and that the page names the server in trouble.
+    read: ["2. From a number to a page", "3. Watch what hurts"]
+    predict: ["L9-2 Prediction"]
+    run:
+      kind: oncall
+      rules: levels/L9-the-pager/alerts.yml
+      night:
+        - {event: server_gone}
+        - {event: falls_behind}
+        - {event: cannot_write}
+      timeout: 240s
+    slos:
+      - sli: missed_incidents
+        op: "<="
+        target: 0
+        unit: incidents
+        why: An incident that nobody hears about lasts until a player complains.
+      - sli: slowest_page_seconds
+        op: "<="
+        target: 20
+        unit: s
+        why: Every minute of waiting is a minute of the incident. Here a second stands for a minute.
+
+  - id: L9-3
+    type: boss
+    title: Let me sleep
+    points: 50
+    goal: |
+      Same pager, busier night. Real incidents, a new kind among them: somebody inserts row by row and
+      merges do not keep up. In between, things that only look bad: a typo in a query, a planned
+      restart, a slow link for a moment, a small script. Page for the first kind only.
+    read: ["4. A page has to be worth it", "5. Counters, gauges, and time"]
+    predict: ["L9-3 Prediction"]
+    answer: ["L9-3 Retrospective"]
+    run:
+      kind: oncall
+      rules: levels/L9-the-pager/alerts.yml
+      night:
+        - {event: broken_queries, harmless: true}
+        - {event: falls_behind}
+        - {event: quick_restart, harmless: true}
+        - {event: small_inserts, harmless: true}
+        - {event: parts_pile_up}
+        - {event: short_lag, harmless: true}
+        - {event: cannot_write}
+      timeout: 300s
+    slos:
+      - sli: false_pages
+        op: "<="
+        target: 0
+        unit: pages
+        why: After the third page for nothing, people stop getting up.
+      - sli: missed_incidents
+        op: "<="
+        target: 0
+        unit: incidents
+        why: Silence is easy. It must not cost an incident.
+      - sli: slowest_page_seconds
+        op: "<="
+        target: 20
+        unit: s
+        why: Waiting filters noise, and it delays every real page. This is all the time there is for it.
+
+  - id: L9-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L9-4 Quiz 1", "L9-4 Quiz 2", "L9-4 Quiz 3"]
