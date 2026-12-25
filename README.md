@@ -8,7 +8,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 - **Real failures, real server.** A ClickHouse 26.8 LTS process on your machine, killed with SIGKILL at the worst moment.
 - **Same game as [Kafka Quest](https://github.com/HyunWooZZ/kafka_101)**, same studio, next system.
 
-> 🚧 Under construction: **L1 to L7, L9, and L10 are playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
+> 🚧 Under construction: **L1 to L16 are playable, except L11**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
 
 | Level | You learn |
 |---|---|
