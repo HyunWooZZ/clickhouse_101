@@ -128,8 +128,8 @@ const (
 	diskBatch = 10_000
 	// diskSpare is how much space is left when the loader starts.
 	diskSpare = 3_000_000
-	// diskCalm is how long INSERTs have to work before they count as working.
-	diskCalm = 4 * time.Second
+	// diskProof is how many batches must fit after the runbook.
+	diskProof = 15
 )
 
 // runDiskFull fills a disk of a fixed size until INSERTs fail, runs the
@@ -208,52 +208,42 @@ func (r *Runner) runDiskFull(ctx context.Context, q *Quest) (bool, map[string]fl
 	if err != nil {
 		return false, nil, err
 	}
-	// One INSERT that happens to fit does not mean that there is room.
-	if err := sleep(ctx, diskCalm+time.Second); err != nil {
-		return false, nil, err
-	}
-	sli := map[string]float64{"completed": 0}
+	stopLoader()
+	<-done
+	sli := map[string]float64{"completed": 0, "blocked_seconds": in.blocked().Seconds()}
 	if ok {
 		sli["completed"] = 1
 	}
-	blocked, calm := in.blocked()
-	sli["blocked_seconds"] = blocked.Seconds()
-	if calm {
-		r.printf("💚 INSERTs work again. They were refused for %.0f s\n", blocked.Seconds())
+	// One INSERT that happens to fit does not mean that there is room.
+	if in.goesOn(ctx) {
+		r.printf("💚 INSERTs work again. They were refused for %.0f s\n", sli["blocked_seconds"])
 	} else {
 		r.printf("   🚫 INSERTs are still refused: %s\n", in.lastError())
 		// It would go on, so what we saw of it says little.
 		sli["blocked_seconds"] = max(sli["blocked_seconds"], 60)
 	}
-	stopLoader()
-	<-done
-	// Space that is only waiting for old_parts_lifetime is as good as free.
-	for wait := time.Now(); time.Since(wait) < 40*time.Second; {
-		waiting, err := r.number(ctx, "SELECT sum(bytes_on_disk) FROM system.parts WHERE NOT active AND database = '"+Database+"'")
-		if err != nil {
-			return false, nil, err
-		}
-		if waiting < 1e6 {
-			break
-		}
-		if err := sleep(ctx, 500*time.Millisecond); err != nil {
-			return false, nil, err
-		}
+	if err := ctx.Err(); err != nil {
+		return false, nil, err
 	}
-	free, err := disk.Free()
+	// ClickHouse deletes replaced parts some time later. That space is as good
+	// as free, unless a snapshot holds the files as well.
+	old, err := r.Server.Query(ctx, "SELECT path FROM system.parts WHERE NOT active AND database = '"+Database+"'", nil)
+	if err != nil {
+		return false, nil, err
+	}
+	free, err := disk.Free(strings.Fields(old)...)
 	if err != nil {
 		return false, nil, err
 	}
 	sli["free_mb"] = float64(free / 1e6)
 
 	r.printf("⚖️  Grading: comparing both tables with the events we had\n")
-	const old = "event_time < '2026-11-01'"
 	if sli["wrong_purchases"], err = r.number(ctx, fmt.Sprintf(`SELECT count() FROM (SELECT event_id, count() AS n FROM lab.four_months WHERE event_type = 'purchase' GROUP BY event_id) AS had
 		LEFT JOIN (SELECT event_id, count() AS n FROM (SELECT event_id FROM %s WHERE event_type = 'purchase' UNION ALL SELECT event_id FROM %s) GROUP BY event_id) AS kept USING (event_id)
 		WHERE had.n != kept.n`, events, purchases)); err != nil {
 		return r.rejected("the referee cannot count the purchases", err)
 	}
-	gone, err := r.number(ctx, "SELECT count() FROM lab.four_months WHERE event_type != 'purchase' AND NOT ("+old+") AND event_id NOT IN (SELECT event_id FROM "+events+")")
+	gone, err := r.number(ctx, "SELECT count() FROM lab.four_months WHERE event_type != 'purchase' AND event_time >= '2026-11-01' AND event_id NOT IN (SELECT event_id FROM "+events+")")
 	if err != nil {
 		return r.rejected("the referee cannot count the events", err)
 	}
@@ -292,18 +282,40 @@ type fullDiskLoader struct {
 
 func (l *fullDiskLoader) run(ctx context.Context) {
 	for ctx.Err() == nil {
-		l.mu.Lock()
-		n := l.accepted
-		l.mu.Unlock()
-		sql := "INSERT INTO " + l.table + " SELECT concat('n', event_id), event_type, player_id, server_id, event_time, platform, amount FROM (SELECT " +
-			fmt.Sprintf(eventsColumnsSQL, "toDateTime64('2026-12-28 00:00:00', 3) + toIntervalMillisecond(number)") + fmt.Sprintf(" FROM numbers(%d, %d))", n*diskBatch, diskBatch)
-		_, err := l.r.Server.Query(ctx, sql, nil)
-		if ctx.Err() != nil {
-			return
-		}
-		l.note(err, time.Now())
+		l.send(ctx)
 		sleep(ctx, 330*time.Millisecond)
 	}
+}
+
+// goesOn sends some more batches, and reports whether each was stored in the
+// end. A few tries are allowed: other programs use the real disk, too.
+func (l *fullDiskLoader) goesOn(ctx context.Context) bool {
+	for range diskProof {
+		stored := false
+		for try := 0; try < 4 && !stored; try++ {
+			if stored = l.send(ctx); !stored {
+				sleep(ctx, 300*time.Millisecond)
+			}
+		}
+		if !stored {
+			return false
+		}
+	}
+	return true
+}
+
+// send inserts the next batch and reports whether it was stored.
+func (l *fullDiskLoader) send(ctx context.Context) bool {
+	l.mu.Lock()
+	n := l.accepted
+	l.mu.Unlock()
+	sql := "INSERT INTO " + l.table + " SELECT concat('n', event_id), event_type, player_id, server_id, event_time, platform, amount FROM (SELECT " +
+		fmt.Sprintf(eventsColumnsSQL, "toDateTime64('2026-12-28 00:00:00', 3) + toIntervalMillisecond(number)") + fmt.Sprintf(" FROM numbers(%d, %d))", n*diskBatch, diskBatch)
+	// The run may end while a batch is on its way. Let it arrive, or the referee
+	// would not know whether to look for it.
+	_, err := l.r.Server.Query(context.WithoutCancel(ctx), sql, map[string]string{"async_insert": "0"})
+	l.note(err, time.Now())
+	return err == nil
 }
 
 func (l *fullDiskLoader) note(err error, now time.Time) {
@@ -319,12 +331,11 @@ func (l *fullDiskLoader) note(err error, now time.Time) {
 	l.newest, l.last = now, short(err.Error())
 }
 
-// blocked returns how long it was from the first refused INSERT to the last,
-// and whether that is over.
-func (l *fullDiskLoader) blocked() (long time.Duration, calm bool) {
+// blocked returns how long it was from the first refused INSERT to the last.
+func (l *fullDiskLoader) blocked() time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.newest.Sub(l.first), time.Since(l.newest) >= diskCalm
+	return l.newest.Sub(l.first)
 }
 
 func (l *fullDiskLoader) lastError() string {

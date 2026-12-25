@@ -10,9 +10,16 @@ import (
 	"time"
 )
 
-// smallDrift is how wrong the free space of the small disk may get before it is
-// corrected.
-const smallDrift = 1 << 20
+const (
+	// smallDrift is how wrong the free space of the small disk may get before
+	// it is corrected.
+	smallDrift = 1 << 20
+	// While the disk has at least smallRoomy bytes left, it offers smallCushion
+	// more than that. Other programs can use up so much of the real disk between
+	// two corrections, and then ClickHouse would find a disk full that is not.
+	smallRoomy   = 5_000_000
+	smallCushion = 60_000_000
+)
 
 // SmallDisk makes the server's disk "small" behave like one of a fixed size. A
 // real small disk would need root. ClickHouse can leave some space of a disk
@@ -42,7 +49,7 @@ func (s *Server) LimitSmallDisk(ctx context.Context, capacity int64) (*SmallDisk
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(100 * time.Millisecond):
+			case <-time.After(50 * time.Millisecond):
 			}
 			if err := d.adjust(ctx); err != nil && ctx.Err() == nil {
 				d.mu.Lock()
@@ -74,9 +81,10 @@ func (d *SmallDisk) Release() error {
 	return d.err
 }
 
-// Free returns how many bytes the disk has left.
-func (d *SmallDisk) Free() (int64, error) {
-	used, err := d.s.SmallDiskUsed()
+// Free returns how many bytes the disk has left, not counting the files in the
+// directories besides (absolute paths), unless something else holds them, too.
+func (d *SmallDisk) Free(besides ...string) (int64, error) {
+	used, err := d.s.SmallDiskUsed(besides...)
 	return max(0, d.capacity-used), err
 }
 
@@ -84,6 +92,9 @@ func (d *SmallDisk) adjust(ctx context.Context) error {
 	free, err := d.Free()
 	if err != nil {
 		return err
+	}
+	if free >= smallRoomy {
+		free += smallCushion
 	}
 	var real syscall.Statfs_t
 	if err := syscall.Statfs(d.s.smallPath(), &real); err != nil {
@@ -105,13 +116,24 @@ func (s *Server) smallPath() string { return filepath.Join(s.Dir, "small") }
 
 // SmallDiskUsed returns how many bytes the files on the small disk take. A file
 // with several names counts once: ClickHouse makes hard links to freeze a part,
-// or to change one without writing all of it again.
-func (s *Server) SmallDiskUsed() (int64, error) {
+// or to change one without writing all of it again. The directories besides are
+// left out.
+func (s *Server) SmallDiskUsed(besides ...string) (int64, error) {
+	skip := map[string]bool{}
+	for _, dir := range besides {
+		skip[filepath.Clean(dir)] = true
+	}
 	seen := map[uint64]bool{}
 	var used int64
-	err := filepath.WalkDir(s.smallPath(), func(_ string, e fs.DirEntry, err error) error {
-		if err != nil || e.IsDir() {
+	err := filepath.WalkDir(s.smallPath(), func(path string, e fs.DirEntry, err error) error {
+		if err != nil {
 			return ignoreGone(err)
+		}
+		if e.IsDir() {
+			if skip[path] {
+				return filepath.SkipDir
+			}
+			return nil
 		}
 		info, err := e.Info()
 		if err != nil {
