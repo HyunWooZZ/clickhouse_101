@@ -143,7 +143,9 @@ func (s *Server) waitReady(ctx context.Context, exited <-chan error) error {
 			b, _ := os.ReadFile(filepath.Join(s.Dir, "stderr.log"))
 			return fmt.Errorf("the ClickHouse server stopped while starting: %v\n%s", err, b[max(0, len(b)-1500):])
 		case <-ctx.Done():
-			return fmt.Errorf("the ClickHouse server does not answer; see %s", filepath.Join(s.Dir, "server.err.log"))
+			errLog := filepath.Join(s.Dir, "server.err.log")
+			b, _ := os.ReadFile(errLog)
+			return fmt.Errorf("the ClickHouse server does not answer; see %s, which ends with:\n%s", errLog, b[max(0, len(b)-1500):])
 		case <-time.After(50 * time.Millisecond):
 		}
 		if exited == nil && s.pid() == 0 {

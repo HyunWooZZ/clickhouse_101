@@ -165,7 +165,7 @@ func insertStatement(path string) (string, error) {
 	sql := strings.TrimRight(string(b), " \t\r\n;")
 	bare := strings.ToUpper(strings.Join(strings.Fields(regexp.MustCompile(`(?m)--.*$`).ReplaceAllString(sql, "")), " "))
 	if !strings.HasPrefix(bare, "INSERT INTO ") || !strings.HasSuffix(bare, " FORMAT JSONEACHROW") {
-		return "", errors.New("want one INSERT INTO ... FORMAT JSONEachRow")
+		return "", errors.New("want one INSERT INTO ... FORMAT JSONEachRow, with any SETTINGS before FORMAT")
 	}
 	return sql, nil
 }
