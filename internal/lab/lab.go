@@ -146,14 +146,27 @@ func (s *Server) waitReady(ctx context.Context, exited <-chan error) error {
 
 // Kill crashes the server with SIGKILL and returns once it is really gone.
 func (s *Server) Kill() error {
-	pid := s.pid()
-	if pid == 0 {
-		return errors.New("the server is not running")
-	}
-	if err := syscall.Kill(pid, syscall.SIGKILL); err != nil {
+	kill, err := s.Killer()
+	if err != nil {
 		return err
 	}
-	return s.waitGone(pid, 10*time.Second)
+	return kill()
+}
+
+// Killer finds the running server and returns a function that crashes it at
+// once. Finding it takes a `ps`, which on a busy machine takes long enough for
+// ClickHouse to write a buffer to disk that the crash was meant to lose.
+func (s *Server) Killer() (kill func() error, err error) {
+	pid := s.pid()
+	if pid == 0 {
+		return nil, errors.New("the server is not running")
+	}
+	return func() error {
+		if err := syscall.Kill(pid, syscall.SIGKILL); err != nil {
+			return err
+		}
+		return s.waitGone(pid, 10*time.Second)
+	}, nil
 }
 
 // Stop shuts the server down cleanly.
@@ -174,7 +187,9 @@ func (s *Server) Stop() error {
 
 func (s *Server) waitGone(pid int, limit time.Duration) error {
 	for end := time.Now().Add(limit); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
-		if !s.owns(pid) {
+		// A process that is still exiting has lost its command line in ps, but
+		// not yet its port.
+		if !s.owns(pid) && !s.listening() {
 			return nil
 		}
 	}

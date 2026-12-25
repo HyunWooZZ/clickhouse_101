@@ -285,8 +285,12 @@ func (r *Runner) chaos(ctx context.Context, steps []ChaosStep, start time.Time, 
 			front.DropAnswers(s.Count)
 			r.printf("💥 t+%s the network drops the answers to the next %d INSERTs\n", at(), s.Count)
 		case "kill_server":
+			kill, err := r.Server.Killer()
+			if err != nil {
+				return fmt.Errorf("crash the server: %w", err)
+			}
 			crashed := make(chan error, 1)
-			front.AfterNextAck(func() { crashed <- r.Server.Kill() })
+			front.AfterNextAck(func() { crashed <- kill() })
 			select {
 			case <-ctx.Done():
 				return nil

@@ -21,12 +21,19 @@ type proxy struct {
 
 	mu   sync.Mutex
 	drop int
-	// onAck runs once, after the server answered the next INSERT with success
-	// and before the program hears about it.
+	// onAck runs once, after the server answered an INSERT that arrived since
+	// with success, and before the program hears about it.
 	onAck func()
 	// dropped counts the answers thrown away so far.
 	dropped int
 }
+
+// slowFlush goes along with the INSERT that a crash waits for. If ClickHouse
+// buffers that INSERT, it writes the buffer after async_insert_busy_timeout_max_ms
+// (200 by default). Without this it adapts, and after a quiet second it writes
+// at once: the rows are on disk 2 to 5 ms after the answer, and a loader that
+// does not wait for them passes whenever the crash comes a little late.
+const slowFlush = "async_insert_use_adaptive_busy_timeout=0"
 
 func newProxy(backend string) (*proxy, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -72,7 +79,18 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		hangUp(w)
 		return
 	}
-	req, err := http.NewRequestWithContext(r.Context(), r.Method, p.backend+r.URL.RequestURI(), bytes.NewReader(body))
+	uri, insert := r.URL.RequestURI(), isInsert(r, body)
+	p.mu.Lock()
+	armed := insert && p.onAck != nil && p.drop == 0
+	p.mu.Unlock()
+	if armed {
+		if r.URL.RawQuery == "" {
+			uri = strings.TrimSuffix(uri, "?") + "?" + slowFlush
+		} else {
+			uri += "&" + slowFlush
+		}
+	}
+	req, err := http.NewRequestWithContext(r.Context(), r.Method, p.backend+uri, bytes.NewReader(body))
 	if err != nil {
 		hangUp(w)
 		return
@@ -89,7 +107,7 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		hangUp(w)
 		return
 	}
-	if resp.StatusCode == http.StatusOK && isInsert(r, body) {
+	if resp.StatusCode == http.StatusOK && insert {
 		p.mu.Lock()
 		drop := p.drop > 0
 		if drop {
@@ -97,7 +115,7 @@ func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			p.dropped++
 		}
 		var f func()
-		if !drop {
+		if !drop && armed {
 			f, p.onAck = p.onAck, nil
 		}
 		p.mu.Unlock()
