@@ -83,10 +83,8 @@
 
 ## 6. 아직 정하지 않았거나 확인하지 않은 것
 
-- **돌려 본 곳:** 8 GB Apple Silicon Mac, 그리고 그 위의 Linux(arm64) 컨테이너(메모리 1.7 GB 제한)에서 다섯 레벨이 모두 예상대로 갈렸다. 읽은 행 수와 테이블 크기는 두 곳에서 똑같았다. x86-64, Codespaces, GitHub Actions에서는 아직 돌려 보지 않았다.
+- **돌려 본 곳:** 8 GB Apple Silicon Mac, 그리고 그 위의 Linux(arm64) 컨테이너(메모리 1.7 GB 제한)에서 다섯 레벨이 모두 예상대로 갈렸다. GitHub Actions(x86-64)에서도 2026-12-25에 45개 결과가 모두 예상과 같았다. L3에서 읽은 행 수와 테이블 크기는 세 곳에서 똑같았다. Codespaces(dev container)에서는 아직 돌려 보지 않았다.
 - **클러스터 (Act 3):** 프로세스 여러 개로 충분한지, 처음부터 k3s로 갈지. ClickHouse 공식 operator와 Altinity operator는 이름과 CRD만 확인했고 써 보지 않았다.
-- **CI:** 워크플로는 문법 검사만 했고 GitHub에서 돌려 보지 않았다. 저장소를 만들고 push해야 한다.
 - **문서 사이트:** 아직 없다. `quest show`는 저장소의 `docs/`를 가리키고, 공개한 뒤 `internal/quest/brief.go`의 `guideSite`를 채우면 웹 주소로 바뀐다. 공개용 워크플로(`docs.yml`)도 그때 옮긴다.
-- **첫 커밋:** `quest reset`과 `quest save`는 git을 쓰므로, 저장소를 만들고 한 번 커밋하기 전에는 동작하지 않는다.
 - **영어 설계 문서:** 한국어판만 있다.
 - **참고 구현의 위치:** Kafka Quest처럼 `solutions` 브랜치에만 있고 `main`은 그 폴더를 무시한다. 레벨을 바꾸는 PR의 정답을 `solutions`에 맞춰 합치는 워크플로(`solutions-pr.yml`)는 아직 옮기지 않았다.
