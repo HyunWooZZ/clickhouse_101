@@ -1,0 +1,32 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L14-1:
+  review: |
+    Nothing was allowed until a grant said so, column by column. A query that only filters by a column reads it as well, and is
+    refused. And the log keeps both: what was answered, with its columns, and what was refused.
+
+L14-2:
+  hints:
+    - "Be each of them: quest sql --user lena --password studio -q \"SELECT * FROM game.support_tickets LIMIT 1\". The check prints which queries got an answer that they should not. For the loader, take its SELECT away and read what the refusal says: which object needs the right, and who is asking?"
+    - "A grant can name columns, and then a new column is not in it: https://clickhouse.com/docs/reference/statements/grant. Permissive policies add up, restrictive ones cut away: https://clickhouse.com/docs/reference/statements/create/row-policy. A view can run with the rights of its definer: https://clickhouse.com/docs/reference/statements/create/view"
+    - "Done when: analyst has SELECT on game.events and SELECT(player_id, nickname, country) on game.players; the policy everybody is gone; the loader has only INSERT on game.events, and the dashboard only SELECT on game.revenue and game.top_players; and both views got ALTER TABLE ... MODIFY SQL SECURITY DEFINER DEFINER = CURRENT_USER."
+  review: |
+    A list of what is allowed stays right when the table grows. A list of what is forbidden does not. And the programs never
+    needed to read anything: it was the views that had no rights of their own.
+
+L14-3:
+  hints:
+    - "Ask what depends on Mira before you take something away: SHOW CREATE TABLE game.revenue_mv, and what did the account do on its last day? SELECT query FROM system.query_log WHERE user = 'mira' AND query_kind IN ('Create', 'Grant'). For the audit, look at the columns of system.query_log that are not the text of the query."
+    - "A view can get another definer, and then nothing holds the old account: https://clickhouse.com/docs/reference/statements/create/view. An account can have two passwords for a while: https://clickhouse.com/docs/reference/statements/alter/user. The log has a type for each line, and a list of the columns that a query read: https://clickhouse.com/docs/reference/system-tables/query_log"
+    - "Done when, in this order: revenue_mv has a definer that stays; support_app gets a second password with ADD IDENTIFIED, the login file is written, the runbook waits longer than 5 seconds, and RESET AUTHENTICATION METHODS TO NEW ends the old one; mira and nightly_export are dropped, not only shut out. The audit takes type = 'QueryFinish' and looks for an email column in columns."
+  review: |
+    The account was the least of it. A view worked with its rights, a second account carried its rights on, and a connection from
+    Friday did not ask for a password any more. And the audit had to go by what was read, not by what was written in a query.
+
+L14-4:
+  review: |
+    1. Grant the columns. A REVOKE for one column says nothing about the column and the table that come next month: with a grant on the database they are open from the first minute, with a list of columns they are closed until somebody asks.
+    2. Views that run with the account's rights, accounts and grants that it made, connections that are still open, passwords of programs that the person knew, and what is outside of ClickHouse: keys, dashboards, exports on a laptop.
+    3. A second permissive policy that allows them, a view with SQL SECURITY DEFINER over the table, a copy or a sum of the rows in a table without a policy, or the same table under a new name: the policy stays with the old one.

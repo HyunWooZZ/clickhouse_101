@@ -1,0 +1,34 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L8-1:
+  review: |
+    The timeout was only about waiting. Servers 1 and 2 had the column at once, and server 3 read the note in Keeper when
+    it came back. The writer to worry about was the one that got its OK: its new field was dropped without a word.
+
+L8-2:
+  hints:
+    - "Read the lines with 🔻, 🔺 and 💚 in the check's output. The next server goes at 🔺. What is missing until 💚?"
+    - "A server that is back knows what it missed: it stands in its replication queue. You can look at that queue, or wait until it is done: https://clickhouse.com/docs/reference/statements/system"
+    - "Done when: after `quest up`, the loop runs SYSTEM SYNC REPLICA studio.game_events on that server, and goes on only when that returns without an error. A loop on queue_size in system.replicas does the same."
+  review: |
+    Answering SELECT 1 says that a process runs. SYSTEM SYNC REPLICA says that it has everything it knew it lacked. In
+    between, the server counts for nothing: no second copy for an INSERT, and old numbers for a reader. A fixed sleep is
+    a guess about the slowest day of the year.
+
+L8-3:
+  hints:
+    - "The old rows have to move, and while they move in place, they are in two places or in none. Who says that the tables you fill have to be the ones that people read?"
+    - "Build the new layout next to the old one, fill it, and let the two change names in one step: https://clickhouse.com/docs/reference/statements/exchange . Then think about the rows that arrive while you copy, and about a batch that is sent to the old table and again to the new one."
+    - "Done when, in this order: new tables over the cluster three exist, with the same deduplication window; November is copied with distributed_foreground_insert = 1; the loader is paused; what came in since is copied; EXCHANGE TABLES ran on servers 1 and 2; the loader goes on."
+  review: |
+    The long part happened next to the readers, not under them, and only the short part made anybody wait. The pause did two
+    jobs: nothing new came in between the last copy and the switch, and no batch was open that the new layout would have split
+    in another way and stored again.
+
+L8-4:
+  review: |
+    1. Only that some server had not finished in time. The others may be done, and the rest will do it when they are back. Look into system.distributed_ddl_queue, and write statements that may run twice (IF NOT EXISTS), so that the script can simply try again.
+    2. Not with RENAME: an INSERT that names the old column fails from that moment on. Add the new column, let the programs write both, fill the old rows, move the readers, and drop the old column when nobody names it any more.
+    3. Many more parts than servers: for example 12 shards on 3 servers, or partitions by a hash, so that growing means moving whole pieces and not every row. Or readers that go through a name of their own, so that a new layout can be built next to the old one. Both cost something from the first day.

@@ -1,0 +1,109 @@
+id: L8
+act: 2
+title: Changing the Wings in Flight
+book: "Docs: Distributed DDL, Scaling clusters"
+guide: docs/levels/L8-changing-the-wings-in-flight.md
+notes: NOTES.md
+
+sla: |
+  Our promise while we change the cluster, which nobody outside should notice:
+  - It takes new events all the time. A batch never waits longer than 30 seconds for its OK.
+  - The dashboard always answers, and every event is in the answer exactly once.
+
+quests:
+  - id: L8-1
+    type: tutorial
+    title: A note for whoever is away
+    points: 10
+    goal: |
+      Change a table ON CLUSTER while one server is down. Watch the command give up, find out what
+      happened all the same, and see what an old and a new writer can do with the new table. The
+      commands are in the guide.
+    read: ["1. ON CLUSTER leaves a note", "2. Old and new writers at the same time"]
+    predict: ["L8-1 Prediction"]
+    answer: ["L8-1 Observation"]
+
+  - id: L8-2
+    type: mission
+    title: One at a time
+    points: 30
+    goal: |
+      Every server gets a limit on what replication may take of the network, and that needs a
+      restart. Fix the runbook that restarts all three while the loader and the dashboard go on.
+      It takes one server after the other, and still there were two away at once last time.
+    read: ["3. Which settings need a restart?", "4. Up is not ready"]
+    predict: ["L8-2 Prediction"]
+    run:
+      kind: rolling
+      runbook: levels/L8-changing-the-wings-in-flight/rolling.sh
+      timeout: 260s
+    slos:
+      - sli: old_setting_servers
+        op: "<="
+        target: 0
+        unit: servers
+        why: A setting that waits in a file limits nothing.
+      - sli: most_servers_away
+        op: "<="
+        target: 1
+        unit: servers
+        why: Two copies and two votes are the least we can work with. With two servers away, the next small accident stops everything.
+      - sli: bad_answers
+        op: "<="
+        target: 0
+        unit: answers
+        why: The point of three copies is that nobody notices when we work on one of them.
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: Whatever had its OK has to survive the maintenance.
+
+  - id: L8-3
+    type: boss
+    title: The third shard
+    points: 50
+    goal: |
+      Two shards are nearly full, and a third server stands ready, empty. Write the runbook that
+      spreads all events over the three, the old ones too, while the loader and the dashboard go on.
+      No answer may count an event twice or leave one out, and INSERTs may stop only for seconds.
+    read: ["5. A new shard stays empty", "6. Between two layouts"]
+    predict: ["L8-3 Prediction"]
+    answer: ["L8-3 Retrospective"]
+    run:
+      kind: grow
+      runbook: levels/L8-changing-the-wings-in-flight/grow.sh
+      timeout: 260s
+    slos:
+      - sli: largest_shard_pct
+        op: "<="
+        target: 40
+        unit: "%"
+        why: We bought the server because the other two are full. It helps only if it takes over some of what they have.
+      - sli: bad_answers
+        op: "<="
+        target: 0
+        unit: answers
+        why: Finance closes November tonight. A number that jumps while we move rows is a wrong number.
+      - sli: longest_wait_seconds
+        op: "<="
+        target: 10
+        unit: s
+        why: The loader keeps what it cannot send in memory, and there is room for ten seconds.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The loader sends nearly every batch twice tonight. Each must still count once.
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: A row that was on its way during the move has to arrive.
+
+  - id: L8-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L8-4 Quiz 1", "L8-4 Quiz 2", "L8-4 Quiz 3"]

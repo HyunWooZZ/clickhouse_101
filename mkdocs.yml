@@ -94,6 +94,12 @@ nav:
           - "🔵 L7-2 · The right key": quests/L7-2.md
           - "💀 L7-3 · A third of the truth": quests/L7-3.md
           - "🧠 L7-4 · Interview prep": quests/L7-4.md
+      - L8 Changing the Wings in Flight:
+          - Guide: levels/L8-changing-the-wings-in-flight.md
+          - "🟢 L8-1 · A note for whoever is away": quests/L8-1.md
+          - "🔵 L8-2 · One at a time": quests/L8-2.md
+          - "💀 L8-3 · The third shard": quests/L8-3.md
+          - "🧠 L8-4 · Interview prep": quests/L8-4.md
   - "Act 3: On call":
       - L9 The Pager:
           - Guide: levels/L9-the-pager.md
@@ -119,6 +125,13 @@ nav:
           - "🔵 L13-2 · Two years without an error": quests/L13-2.md
           - "💀 L13-3 · The night nothing was left": quests/L13-3.md
           - "🧠 L13-4 · Interview prep": quests/L13-4.md
+  - "Act 4: Service data":
+      - L14 Who May See What:
+          - Guide: levels/L14-who-may-see-what.md
+          - "🟢 L14-1 · A role, an account, a refusal": quests/L14-1.md
+          - "🔵 L14-2 · Enough, and nothing more": quests/L14-2.md
+          - "💀 L14-3 · A bad Monday": quests/L14-3.md
+          - "🧠 L14-4 · Interview prep": quests/L14-4.md
   - 한국어:
       - 레벨 맵: ko/curriculum.md
       - 설계: ko/design.md
