@@ -1,0 +1,38 @@
+# variant  quest  expected
+# starter: the code learners receive. Logouts and broken messages disappear without a word; the group remembers that the night was read.
+starter    L16-2  fail
+starter    L16-3  fail
+# default: the first broken message stops its block, for ever.
+default    L16-2  fail
+# skip: never stops, and nobody hears of the broken ones.
+skip       L16-2  fail
+# nofilter: the broken ones are rows without anything in them.
+nofilter   L16-2  fail
+# types: the view still leaves an event type out.
+types      L16-2  fail
+# slowflush: all is there, up to 7.5 seconds late.
+slowflush  L16-2  fail
+# deadletter, rawtext: other right ways to keep what is broken.
+deadletter L16-2  pass
+rawtext    L16-2  pass
+# double: a new group into the same table. Everything is there twice.
+double     L16-3  fail
+# truncate: right in the end, and empty for seconds.
+truncate   L16-3  fail
+# early: readers move to a table that is still filling.
+early      L16-3  fail
+# window: the block that comes again is cut differently, so no window knows it.
+window     L16-3  fail
+# nofinal: the second copy is there until a merge, and nobody asks it away.
+nofinal    L16-3  fail
+# exchange: the view follows its table until the restart, and its name after that.
+exchange   L16-3  fail
+# offsets, limitby, reset: other right ways.
+offsets    L16-3  pass
+limitby    L16-3  pass
+reset      L16-3  pass
+# final: the reference solution, twice around.
+final      L16-2  pass
+final      L16-3  pass
+final      L16-2  pass
+final      L16-3  pass

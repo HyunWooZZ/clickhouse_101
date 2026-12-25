@@ -1,0 +1,39 @@
+# variant  quest  expected
+# starter: the code learners receive.
+starter    L15-2  fail
+starter    L15-3  fail
+# gt: loses what changed in the second of the last sync, and what was committed late.
+gt         L15-2  fail
+# ge: loses only what was committed late.
+ge         L15-2  fail
+# wrapped: nothing is lost, and MySQL reads the whole table every time.
+wrapped    L15-2  fail
+# nofinal: the readers see old rows until the next merge.
+nofinal    L15-2  fail
+# clock: compares the shop's times with our own clock.
+clock      L15-2  fail
+# state: another right way. It remembers how far it has read, once the rows are here.
+state      L15-2  pass
+state      L15-3  pass
+# reload: another right way. All of it again, once a night.
+reload     L15-3  pass
+# idsfirst: another right way. DELETE, with the shop's IDs copied first.
+idsfirst   L15-3  pass
+# delete: the same without that copy. MySQL has to send all IDs several times.
+delete     L15-3  fail
+# chunks: the first load in two halves, with hours between them.
+chunks     L15-3  fail
+# markfirst: remembers how far it has read before the rows are here.
+markfirst  L15-3  fail
+# leftjoin: finds no deleted order, because a missing ID is 0 and not NULL.
+leftjoin   L15-3  fail
+# everysync: compares all IDs in every sync.
+everysync  L15-3  fail
+# float, zone: types that almost fit.
+float      L15-3  fail
+zone       L15-3  fail
+# final: the reference solution, twice around.
+final      L15-2  pass
+final      L15-3  pass
+final      L15-2  pass
+final      L15-3  pass
