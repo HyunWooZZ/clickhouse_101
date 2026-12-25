@@ -28,3 +28,25 @@ func TestCompare(t *testing.T) {
 		t.Error("an error message passed for data")
 	}
 }
+
+func TestCompareServers(t *testing.T) {
+	given := []ledger.Row{{EventID: "a"}, {EventID: "b"}, {EventID: "c"}}
+	for _, c := range []struct {
+		name                        string
+		tables                      []map[string]int
+		lost, duplicate, incomplete float64
+	}{
+		{"three copies", []map[string]int{{"a": 1, "b": 1, "c": 1}, {"a": 1, "b": 1, "c": 1}, {"a": 1, "b": 1, "c": 1}}, 0, 0, 0},
+		{"three thirds", []map[string]int{{"a": 1}, {"b": 1}, {"c": 1}}, 0, 0, 3},
+		{"lost everywhere", []map[string]int{{"a": 1, "b": 1}, {"a": 1, "b": 1}, {"a": 1, "b": 1}}, 1, 0, 0},
+		{"an empty new server", []map[string]int{{}, {"a": 1, "b": 1, "c": 1}, {"a": 1, "b": 1, "c": 1}}, 0, 0, 1},
+		{"twice on one server", []map[string]int{{"a": 2, "b": 1, "c": 1}, {"a": 1, "b": 1, "c": 1}, {"a": 1, "b": 1, "c": 1}}, 0, 1, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := CompareServers(given, c.tables).SLI
+			if got["lost_rows"] != c.lost || got["duplicate_rows"] != c.duplicate || got["incomplete_servers"] != c.incomplete {
+				t.Errorf("got %v, want lost %v, duplicate %v, incomplete %v", got, c.lost, c.duplicate, c.incomplete)
+			}
+		})
+	}
+}

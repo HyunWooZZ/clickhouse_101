@@ -71,7 +71,7 @@ func (p *proxy) Dropped() int {
 
 // backendClient opens a connection per request: a kept one would be broken
 // after a crash and blame the next request for it.
-var backendClient = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+var backendClient = &http.Client{Transport: &http.Transport{DisableKeepAlives: true, DisableCompression: true}}
 
 func (p *proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)

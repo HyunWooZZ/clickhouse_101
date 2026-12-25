@@ -18,8 +18,12 @@
     <!-- A stopping server waits this long for open connections (30 s by default). -->
     <shutdown_wait_unfinished>2</shutdown_wait_unfinished>
 
-    <!-- Small enough for a laptop or a Codespace next to an editor. -->
+    <!-- Small enough for a laptop or a Codespace next to an editor. By default the
+         limit applies to the memory of the whole cgroup on Linux. That is all
+         three servers of the cluster, the JVM, and the editor together, and
+         every server refuses even SELECT 1 once their sum is over the limit. -->
     <max_server_memory_usage>2000000000</max_server_memory_usage>
+    <memory_worker_use_cgroup>false</memory_worker_use_cgroup>
     <mark_cache_size>67108864</mark_cache_size>
 
     <!-- Merged parts normally stay on disk for 8 minutes. Quests make many
@@ -39,6 +43,8 @@
         <table>part_log</table>
         <flush_interval_milliseconds>1000</flush_interval_milliseconds>
     </part_log>
+
+    {{cluster}}
 
     <users>
         <default>

@@ -91,7 +91,7 @@ func places(q *Quest, todos []Todo, tag string) []string {
 // learnerFiles are the files a run takes from the learner.
 func (r *Run) learnerFiles() []string {
 	var out []string
-	for _, f := range []string{r.Program, r.Schema, r.Totals} {
+	for _, f := range []string{r.Program, r.Schema, r.Insert, r.Runbook, r.Totals} {
 		if f != "" {
 			out = append(out, strings.TrimPrefix(f, "./"))
 		}
@@ -326,6 +326,7 @@ func wrap(first, rest, text string) string {
 var plainSLOs = map[string]string{
 	"completed":              "The run finishes without an error",
 	"lost_rows":              "No event is missing from the table",
+	"incomplete_servers":     "Every server holds every event that another server has",
 	"duplicate_rows":         "No event is in the table twice",
 	"unexpected_rows":        "The table holds nothing the game servers did not send",
 	"inserted_parts":         "Your INSERTs create at most {n} parts",
@@ -520,7 +521,11 @@ func runFacts(r *Run) []string {
 		}
 		return facts
 	}
-	return []string{fmt.Sprintf("%s events at %s/s", thousands(r.Events), thousands(int64(r.Rate)))}
+	facts := []string{fmt.Sprintf("%s events at %s/s", thousands(r.Events), thousands(int64(r.Rate)))}
+	if r.Kind == "cluster" {
+		facts = append(facts, "a batch a second, to one of three servers after another")
+	}
+	return facts
 }
 
 func percent(ratio float64) string { return strconv.FormatFloat(ratio*100, 'g', 4, 64) + "%" }

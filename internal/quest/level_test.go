@@ -66,7 +66,7 @@ func TestLevelFiles(t *testing.T) {
 					t.Errorf("%s: a boss fight needs chaos, or queries that pull in two directions", q.ID)
 				}
 				for _, s := range q.SLOs {
-					if !slices.Contains(slices.Concat(referee.SLINames, ChangesSLINames), s.SLI) {
+					if !slices.Contains(slices.Concat(referee.SLINames, ChangesSLINames, ClusterSLINames), s.SLI) {
 						t.Errorf("%s: unknown SLI %q", q.ID, s.SLI)
 					}
 					if (s.Op != "<=" && s.Op != ">=") || s.Why == "" {
@@ -90,6 +90,15 @@ func TestLevelFiles(t *testing.T) {
 					}
 					if r.Totals != "" {
 						exists(t, q.ID, "totals", r.Totals)
+					}
+				case "cluster":
+					exists(t, q.ID, "insert", r.Insert)
+					loses := slices.ContainsFunc(q.Chaos, func(c ChaosStep) bool { return c.Action == "lose_server" })
+					if loses != (r.Runbook != "") {
+						t.Errorf("%s: a cluster run needs a runbook if it loses a server, and only then", q.ID)
+					}
+					if loses {
+						exists(t, q.ID, "runbook", r.Runbook)
 					}
 				case "query":
 					if len(r.Queries) == 0 || r.Timeout.Duration <= 0 || r.Table == "" || len(q.SLOs) == 0 || len(q.Chaos) > 0 {
@@ -131,10 +140,13 @@ func TestLevelFiles(t *testing.T) {
 						t.Errorf("%s: %s at %s does not fit into %.0f s of traffic", q.ID, c.Action, c.At.Duration, lasts)
 					}
 					switch {
-					case c.Action == "drop_answers" && c.Count > 0 && c.For.Duration == 0:
-					case c.Action == "kill_server" && c.For.Duration > 0 && c.Count == 0:
+					case r.Kind == "load" && c.Action == "drop_answers" && c.Count > 0 && c.For.Duration == 0:
+					case r.Kind == "load" && c.Action == "kill_server" && c.For.Duration > 0 && c.Count == 0:
+					case r.Kind == "cluster" && c.Action == "restart_server" && c.For.Duration > 0 && c.Count == 0:
+					// The dead server's session must be over before the new one moves in.
+					case r.Kind == "cluster" && c.Action == "lose_server" && c.For.Seconds() >= 7 && c.Count == 0:
 					default:
-						t.Errorf("%s: want drop_answers with count, or kill_server with for: %+v", q.ID, c)
+						t.Errorf("%s: a %s run cannot play %+v", q.ID, r.Kind, c)
 					}
 				}
 			}

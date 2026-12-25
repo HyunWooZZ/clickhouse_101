@@ -57,17 +57,10 @@ func (r *Runner) startLoader(ctx context.Context, front string, run *Run) *feed 
 }
 
 func (r *Runner) load(ctx context.Context, target string, events <-chan []byte) error {
-	tick := time.NewTicker(time.Second)
-	defer tick.Stop()
-	var batch strings.Builder
-	flush := func() error {
-		if batch.Len() == 0 {
-			return nil
-		}
+	return batches(ctx, events, func(batch string) error {
 		for {
-			err := post(ctx, target, batch.String())
+			err := post(ctx, target, batch)
 			if err == nil {
-				batch.Reset()
 				return nil
 			}
 			r.printf("   loader: no OK, sending the same batch again (%s)\n", firstLine(err.Error()))
@@ -77,6 +70,20 @@ func (r *Runner) load(ctx context.Context, target string, events <-chan []byte) 
 			case <-time.After(300 * time.Millisecond):
 			}
 		}
+	})
+}
+
+// batches collects events and hands over what arrived every second.
+func batches(ctx context.Context, events <-chan []byte, store func(string) error) error {
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	var batch strings.Builder
+	flush := func() error {
+		if batch.Len() == 0 {
+			return nil
+		}
+		defer batch.Reset()
+		return store(batch.String())
 	}
 	for {
 		select {

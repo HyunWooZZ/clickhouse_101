@@ -35,6 +35,8 @@ type Server struct {
 	Dir      string // config, data, logs, and the pid file
 	HTTPPort int
 	TCPPort  int
+	// cluster is the part of the config that makes it a member of a Cluster.
+	cluster string
 }
 
 // New returns the lab server of the course at root. The ports are not
@@ -87,6 +89,7 @@ func (s *Server) Start(ctx context.Context) error {
 		}
 	}
 	conf := strings.NewReplacer(
+		"{{cluster}}", strings.ReplaceAll(s.cluster, "{{dir}}", s.Dir),
 		"{{dir}}", s.Dir,
 		"{{http_port}}", strconv.Itoa(s.HTTPPort),
 		"{{tcp_port}}", strconv.Itoa(s.TCPPort),
@@ -126,16 +129,30 @@ var errGone = errors.New("the server is gone")
 func (s *Server) waitReady(ctx context.Context, exited <-chan error) error {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
+	refusal := "" // it runs, but answers this
 	for {
-		if out, err := s.Query(ctx, "SELECT 1", nil); err == nil && out == "1" {
+		out, err := s.Query(ctx, "SELECT 1", nil)
+		if err == nil && out == "1" {
 			return nil
+		}
+		var answer *Error
+		if errors.As(err, &answer) {
+			refusal, _, _ = strings.Cut(answer.Text, "\n")
 		}
 		select {
 		case err := <-exited:
 			b, _ := os.ReadFile(filepath.Join(s.Dir, "stderr.log"))
 			return fmt.Errorf("the ClickHouse server stopped while starting: %v\n%s", err, b[max(0, len(b)-1500):])
 		case <-ctx.Done():
-			return fmt.Errorf("the ClickHouse server does not answer; see %s", filepath.Join(s.Dir, "server.err.log"))
+			if errors.Is(ctx.Err(), context.Canceled) {
+				return ctx.Err() // Ctrl-C: nothing is wrong with the server
+			}
+			errLog := filepath.Join(s.Dir, "server.err.log")
+			if refusal != "" {
+				return fmt.Errorf("the ClickHouse server refuses every query: %s\nSee %s", refusal, errLog)
+			}
+			b, _ := os.ReadFile(errLog)
+			return fmt.Errorf("the ClickHouse server does not answer; %s ends with:\n%s", errLog, b[max(0, len(b)-1500):])
 		case <-time.After(50 * time.Millisecond):
 		}
 		if exited == nil && s.pid() == 0 {
@@ -207,6 +224,17 @@ func (s *Server) stopping(pid int) bool {
 // Running reports whether the lab's server process exists.
 func (s *Server) Running() bool { return s.pid() != 0 }
 
+// MemoryMB returns how much memory the server's process takes, or 0 if it is
+// not running.
+func (s *Server) MemoryMB() int {
+	out, err := exec.Command("ps", "-o", "rss=", "-p", strconv.Itoa(s.pid())).Output()
+	if err != nil {
+		return 0
+	}
+	kb, _ := strconv.Atoi(strings.TrimSpace(string(out)))
+	return kb / 1024
+}
+
 // pid returns the server's process ID, or 0 if it is not running.
 func (s *Server) pid() int {
 	b, err := os.ReadFile(s.pidPath())
@@ -247,8 +275,9 @@ type Error struct{ Text string }
 func (e *Error) Error() string { return e.Text }
 
 // client keeps no idle connections: a stopping server waits for them, and
-// after a crash they are broken.
-var client = &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+// after a crash they are broken. It asks for plain answers: an error that comes
+// in the middle of a compressed one cannot be read.
+var client = &http.Client{Transport: &http.Transport{DisableKeepAlives: true, DisableCompression: true}}
 
 // Query runs one statement over HTTP and returns its output without the last
 // newline.

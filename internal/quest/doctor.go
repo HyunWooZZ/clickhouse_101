@@ -38,6 +38,8 @@ func Doctor(ctx context.Context, s *lab.Server) []Check {
 	server := Check{Name: "server", OK: true, Detail: "answers at " + s.URL(), Fix: "look at .quest/server/server.err.log, then `quest down` and `quest up`"}
 	if err := s.Start(ctx); err != nil {
 		server.OK, server.Detail = false, err.Error()
+	} else {
+		server.Detail += fmt.Sprintf(", with %d MB of memory", s.MemoryMB())
 	}
 	return append(checks, server)
 }
