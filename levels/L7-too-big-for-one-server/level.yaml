@@ -1,0 +1,129 @@
+id: L7
+act: 2
+title: Too Big for One Server
+book: "Docs: Table shards and replicas, Distributed"
+guide: docs/levels/L7-too-big-for-one-server.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the teams that read the events:
+  - A number is right or it is missing. It is never quietly too small, also when a server is down.
+  - What the loader heard OK for is in the next answer, exactly once.
+
+quests:
+  - id: L7-1
+    type: tutorial
+    title: One table in three parts
+    points: 10
+    goal: |
+      Create a table on three servers and a distributed table over them. Insert through one server,
+      see where the rows went, and ask one part and the whole. The commands are in the guide.
+    read: ["1. Shards hold parts, replicas hold copies", "2. A table that holds nothing"]
+    predict: ["L7-1 Prediction"]
+    answer: ["L7-1 Observation"]
+
+  - id: L7-2
+    type: mission
+    title: The right key
+    points: 30
+    goal: |
+      The events live on three servers now, but one of them does all the work. Spread the rows, get
+      marketing the right number of returning players, and make support's page ask one server only.
+      Mind the order: a better spread can break an answer that was right before.
+    read: ["3. The sharding key", "4. Subqueries on shards"]
+    steps:
+      - {id: a, title: "Spread the rows", slos: [largest_shard_pct]}
+      - {id: b, title: "Get the right answer from three servers", slos: [wrong_results]}
+      - {id: c, title: "One player, one server", slos: [player_page_servers]}
+    predict: ["L7-2 Prediction"]
+    run:
+      kind: shards
+      schema: levels/L7-too-big-for-one-server/schema.sql
+      table: game_events
+      local: game_events_local
+      queries:
+        - file: levels/L7-too-big-for-one-server/queries/returning.sql
+          truth: |
+            SELECT uniqExact(player_id) FROM lab.game_events WHERE event_type = 'login' AND toDate(event_time) = '2026-11-04'
+            AND player_id IN (SELECT player_id FROM lab.game_events WHERE event_type = 'purchase' AND toDate(event_time) = '2026-11-03')
+        - file: levels/L7-too-big-for-one-server/queries/player.sql
+          sli: player_page_servers
+          truth: |
+            SELECT event_time, event_type, amount FROM lab.game_events WHERE player_id = 'p0004242'
+            ORDER BY event_time DESC, event_id DESC LIMIT 20
+      timeout: 90s
+    slos:
+      - sli: largest_shard_pct
+        op: "<="
+        target: 40
+        unit: "%"
+        why: Three servers are only as fast, and as big, as the fullest of them. A perfect spread is 33.3%.
+      - sli: wrong_results
+        op: "<="
+        target: 0
+        unit: queries
+        why: Marketing cannot see that a number is too small. There is no error to warn them.
+      - sli: player_page_servers
+        op: "<="
+        target: 1
+        unit: servers
+        why: Support opens thousands of these pages. If each asks every server, a fourth server makes nothing faster.
+
+  - id: L7-3
+    type: boss
+    title: A third of the truth
+    points: 50
+    goal: |
+      Event Night on three shards, with a live counter on the wall. The network loses the answers to
+      two INSERTs, and server 2 is down for a while. The counter may say nothing during that time,
+      but it must never leave out an event that already had its OK, and nothing may count twice.
+    read: ["5. What does OK mean here?", "6. When a shard does not answer"]
+    predict: ["L7-3 Prediction"]
+    answer: ["L7-3 Retrospective"]
+    run:
+      kind: cluster
+      schema: levels/L7-too-big-for-one-server/schema.sql
+      insert: levels/L7-too-big-for-one-server/insert.sql
+      dashboard: levels/L7-too-big-for-one-server/live.sql
+      table: game_events
+      local: game_events_local
+      events: 80000
+      rate: 4000
+      seed: 71
+      timeout: 90s
+    chaos:
+      - {at: 4s, action: drop_answers, count: 2}
+      - {at: 9s, action: restart_server, for: 5s}
+    slos:
+      - sli: undercounts
+        op: "<="
+        target: 0
+        unit: answers
+        why: An error on the wall starts a question. A number that is a third too small starts a wrong decision.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: The loader sends a batch again when it hears no answer. Every shard has to recognize its part.
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: rows
+        why: A shard that was down must not cost a single event.
+      - sli: wrong_results
+        op: "<="
+        target: 0
+        unit: queries
+        why: When all servers are back, the counter must be right again by itself.
+      - sli: max_staleness_seconds
+        op: "<="
+        target: 25
+        unit: s
+        why: Without copies, a shard that is down holds up the night. It must catch up within the 30 seconds we have.
+
+  - id: L7-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L7-4 Quiz 1", "L7-4 Quiz 2", "L7-4 Quiz 3"]

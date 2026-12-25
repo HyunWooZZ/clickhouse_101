@@ -15,11 +15,16 @@ import (
 // and still have a majority.
 const Size = 3
 
-// ClusterName is the cluster's name in ON CLUSTER.
-const ClusterName = "studio"
+// The same three servers under two names for ON CLUSTER: as three copies of one
+// shard, and as three shards without copies. Real clusters have both at once,
+// but that takes six servers.
+const (
+	ClusterName = "studio"
+	ShardsName  = "shards"
+)
 
-// Cluster is three servers that replicate one shard. Each also runs a Keeper,
-// so losing a server loses a vote, too. They are plain processes on one
+// Cluster is three servers. Each also runs a Keeper, so losing a server loses a
+// vote, too. They are plain processes on one
 // machine, each with a directory of its own as its disk.
 type Cluster struct{ Servers []*Server }
 
@@ -42,8 +47,9 @@ func newCluster(bin, dir string, base int) *Cluster {
 // clusterConfig is what a server needs to know about the other two.
 func clusterConfig(base, id int) string {
 	interserver, keeper, raft := base+20, base+30, base+40
-	var replicas, votes, keepers strings.Builder
+	var replicas, shards, votes, keepers strings.Builder
 	for i := 1; i <= Size; i++ {
+		fmt.Fprintf(&shards, "<shard><replica><host>127.0.0.1</host><port>%d</port></replica></shard>", base+10+i)
 		fmt.Fprintf(&replicas, "<replica><host>127.0.0.1</host><port>%d</port></replica>", base+10+i)
 		fmt.Fprintf(&votes, "<server><id>%d</id><hostname>127.0.0.1</hostname><port>%d</port></server>", i, raft+i)
 		// Its own Keeper first: a dead server should cost the others an
@@ -52,7 +58,8 @@ func clusterConfig(base, id int) string {
 	}
 	return fmt.Sprintf(`<interserver_http_port>%[1]d</interserver_http_port>
     <macros><shard>1</shard><replica>server%[2]d</replica></macros>
-    <remote_servers replace="true"><%[3]s><shard><internal_replication>true</internal_replication>%[4]s</shard></%[3]s></remote_servers>
+    <remote_servers replace="true"><%[3]s><shard><internal_replication>true</internal_replication>%[4]s</shard></%[3]s>
+        <%[8]s>%[9]s</%[8]s></remote_servers>
     <distributed_ddl><path>/clickhouse/task_queue/ddl</path></distributed_ddl>
     <keeper_server>
         <tcp_port>%[5]d</tcp_port>
@@ -65,7 +72,7 @@ func clusterConfig(base, id int) string {
     <!-- After session_timeout_ms without a sign of life, a server counts as gone
          (30 s by default). -->
     <zookeeper>%[7]s<session_timeout_ms>5000</session_timeout_ms><zookeeper_load_balancing>in_order</zookeeper_load_balancing></zookeeper>`,
-		interserver+id, id, ClusterName, replicas.String(), keeper+id, votes.String(), keepers.String())
+		interserver+id, id, ClusterName, replicas.String(), keeper+id, votes.String(), keepers.String(), ShardsName, shards.String())
 }
 
 // each runs f for every server at the same time.

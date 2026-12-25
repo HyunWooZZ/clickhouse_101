@@ -32,6 +32,9 @@ func TestShort(t *testing.T) {
 	if want := "Number of alive replicas (2) is less than requested quorum (3/3). (TOO_FEW_LIVE_REPLICAS)"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
+	if got := short("Code: 210. DB::NetException: Connection refused (127.0.0.1:18612)"); got != "Connection refused (127.0.0.1:18612)" {
+		t.Errorf("got %q", got)
+	}
 	if got := short("no answer"); got != "no answer" {
 		t.Errorf("got %q", got)
 	}

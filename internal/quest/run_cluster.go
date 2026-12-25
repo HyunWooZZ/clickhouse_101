@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"clickhouse101/internal/chaos"
@@ -24,7 +25,7 @@ import (
 )
 
 // ClusterSLINames lists what only cluster runs measure.
-var ClusterSLINames = []string{"incomplete_servers"}
+var ClusterSLINames = []string{"incomplete_servers", "undercounts", "largest_shard_pct", "player_page_servers"}
 
 const (
 	// insertTry is how long the loader waits for one server's answer before it
@@ -49,7 +50,18 @@ type clusterRun struct {
 	// lose is set once the next batch for server 1 is to be its last. It gets
 	// the result.
 	lose chan error
+	// drop is how many answers to INSERTs the loader will not hear.
+	drop int
+
+	// Only with shards: what the loader heard OK for, and what the dashboard
+	// made of it.
+	acked                          atomic.Int64
+	answers, refused, undercounted atomic.Int64
+	worst                          sync.Once
 }
+
+// sharded reports whether each server holds a part of the rows, not a copy.
+func (x *clusterRun) sharded() bool { return x.run.Local != "" }
 
 // runCluster plays the game into three servers that start empty, breaks them,
 // and compares each server's table with the ledger and with the others'.
@@ -106,13 +118,19 @@ func (r *Runner) runCluster(ctx context.Context, q *Quest) (bool, map[string]flo
 		served <- lw.Close()
 	}()
 	// Server 3 is never broken: what its readers see is the table's fault.
-	stale := newStaleness(x.c.Servers[2], x.table, game.LastEvent)
+	reader := x.c.Servers[2]
+	if x.sharded() {
+		reader = x.c.Servers[0] // it asks the others
+	}
+	stale := newStaleness(reader, x.table, game.LastEvent)
 	watched := make(chan struct{})
 	watchCtx, stopWatch := context.WithCancel(ctx)
 	defer stopWatch()
 	go func() { defer close(watched); stale.watch(watchCtx) }()
 	chaosDone := make(chan error, 1)
 	go func() { chaosDone <- x.chaos(runCtx, q.Chaos, start) }()
+	looked := make(chan struct{})
+	go func() { defer close(looked); x.watchDashboard(watchCtx) }()
 
 	loadErr := <-loaded
 	elapsed := time.Since(start)
@@ -127,6 +145,7 @@ func (r *Runner) runCluster(ctx context.Context, q *Quest) (bool, map[string]flo
 	}
 	stopWatch()
 	<-watched
+	<-looked
 	if err := ctx.Err(); err != nil {
 		return false, nil, err
 	}
@@ -187,13 +206,18 @@ func (x *clusterRun) prepare(ctx context.Context) (ok bool, err error) {
 		return false, nil
 	}
 	for i, s := range x.c.Servers {
-		out, err := s.Query(ctx, "EXISTS TABLE "+x.table, nil)
-		if err != nil {
-			return false, err
-		}
-		if out != "1" {
-			x.r.printf("❌ Server %d has no table %s. %s runs on server 1 only: what tells the others?\n", i+1, x.run.Table, x.run.Schema)
-			return false, nil
+		for _, table := range []string{x.run.Table, x.run.Local} {
+			if table == "" {
+				continue
+			}
+			out, err := s.Query(ctx, "EXISTS TABLE "+Database+"."+table, nil)
+			if err != nil {
+				return false, err
+			}
+			if out != "1" {
+				x.r.printf("❌ Server %d has no table %s. %s runs on server 1 only: what tells the others?\n", i+1, table, x.run.Schema)
+				return false, nil
+			}
 		}
 	}
 	return true, nil
@@ -207,6 +231,8 @@ func (x *clusterRun) store(ctx context.Context, insert, batch string, turn int) 
 		err := x.insert(ctx, i, insert, batch)
 		if err == nil {
 			delete(x.refusals, i)
+			x.acked.Add(int64(strings.Count(batch, "\n")))
+			x.askDashboard(ctx)
 			return nil
 		}
 		if ctx.Err() != nil {
@@ -248,7 +274,14 @@ func (x *clusterRun) insert(ctx context.Context, i int, insert, batch string) er
 	}
 	x.mu.Unlock()
 	if i != 0 || lose == nil {
-		return post(ctx, target, batch)
+		err := post(ctx, target, batch)
+		x.mu.Lock()
+		defer x.mu.Unlock()
+		if err == nil && x.drop > 0 {
+			x.drop--
+			return errors.New("no answer")
+		}
+		return err
 	}
 
 	kill, err := s.Killer()
@@ -287,6 +320,11 @@ func (x *clusterRun) chaos(ctx context.Context, steps []ChaosStep, start time.Ti
 		case <-time.After(time.Until(start.Add(step.At.Duration))):
 		}
 		switch step.Action {
+		case "drop_answers":
+			x.mu.Lock()
+			x.drop += step.Count
+			x.mu.Unlock()
+			x.r.printf("💥 t+%s the network drops the answers to the next %d INSERTs\n", at(), step.Count)
 		case "restart_server":
 			s := x.c.Servers[1]
 			if err := s.Kill(); err != nil {
@@ -381,6 +419,9 @@ func (x *clusterRun) grade(ctx context.Context, ledgerPath string, sli map[strin
 	if err != nil {
 		return err
 	}
+	if x.sharded() {
+		return x.gradeShards(ctx, given, sli)
+	}
 	var tables []map[string]int
 	for i, s := range x.c.Servers {
 		stored := map[string]int{}
@@ -417,11 +458,111 @@ func (x *clusterRun) grade(ctx context.Context, ledgerPath string, sli map[strin
 	return nil
 }
 
+// gradeShards compares what the three shards hold together with the ledger,
+// and the dashboard's last answer with what they hold.
+func (x *clusterRun) gradeShards(ctx context.Context, given []ledger.Row, sli map[string]float64) error {
+	// Blocks that wait on a server for another shard belong to an INSERT that
+	// got its OK.
+	for _, s := range x.c.Servers {
+		s.Query(ctx, "SYSTEM FLUSH DISTRIBUTED "+x.table, nil)
+	}
+	all := map[string]int{}
+	var sizes []string
+	for i, s := range x.c.Servers {
+		stored, err := referee.StoredEvents(ctx, s, Database+"."+x.run.Local)
+		if err != nil {
+			return err
+		}
+		n := 0
+		for id, c := range stored {
+			all[id] += c
+			n += c
+		}
+		sizes = append(sizes, fmt.Sprintf("shard %d: %s", i+1, thousands(int64(n))))
+	}
+	rep := referee.CompareShards(given, all)
+	for name, v := range rep.SLI {
+		sli[name] = v
+	}
+	x.r.printf("\n   handed over %s · on %s · lost %s · duplicates %s\n", thousands(int64(rep.Expected)), strings.Join(sizes, " · "),
+		thousands(int64(rep.SLI["lost_rows"])), thousands(int64(rep.SLI["duplicate_rows"])))
+	if x.run.Dashboard == "" {
+		return nil
+	}
+	x.r.printf("   the dashboard answered %d times, %d times without events that had their OK, and refused %d times\n",
+		x.answers.Load(), x.undercounted.Load(), x.refused.Load())
+	sli["undercounts"] = float64(x.undercounted.Load())
+	sql, err := os.ReadFile(filepath.Join(x.r.Root, x.run.Dashboard))
+	if err != nil {
+		return err
+	}
+	want, err := x.c.Servers[0].Query(ctx, fmt.Sprintf("SELECT count(), sum(amount) FROM (SELECT DISTINCT event_id, amount FROM cluster('%s', %s, %s))",
+		lab.ShardsName, Database, x.run.Local), nil)
+	if err != nil {
+		return err
+	}
+	got, err := x.c.Servers[0].Query(ctx, string(sql), map[string]string{"database": Database})
+	if err != nil {
+		got = short(err.Error())
+	}
+	sli["wrong_results"] = 0
+	if got != want {
+		sli["wrong_results"] = 1
+		columns := strings.NewReplacer("\t", " | ", "\n", " / ")
+		x.r.printf("   in the end the dashboard says %s, and right is %s\n", columns.Replace(got), columns.Replace(want))
+	}
+	return nil
+}
+
+// watchDashboard asks the dashboard's question all the time, as its readers do.
+func (x *clusterRun) watchDashboard(ctx context.Context) {
+	for ctx.Err() == nil && x.run.Dashboard != "" {
+		x.askDashboard(ctx)
+		select {
+		case <-ctx.Done():
+		case <-time.After(300 * time.Millisecond):
+		}
+	}
+}
+
+// askDashboard runs the learner's query on a server that is up. Its first
+// column has to count every event that had its OK before the query began. An
+// error is no wrong answer: whoever reads it knows that something is missing.
+func (x *clusterRun) askDashboard(ctx context.Context) {
+	if x.run.Dashboard == "" {
+		return
+	}
+	sql, err := os.ReadFile(filepath.Join(x.r.Root, x.run.Dashboard))
+	if err != nil {
+		return // the end of the run says so
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	atLeast := x.acked.Load()
+	out, err := x.c.Servers[0].Query(ctx, string(sql), map[string]string{"database": Database})
+	if err != nil {
+		if !errors.Is(ctx.Err(), context.Canceled) {
+			x.refused.Add(1)
+		}
+		return
+	}
+	x.answers.Add(1)
+	first, _, _ := strings.Cut(firstLine(out), "\t")
+	if n, err := strconv.ParseInt(first, 10, 64); err != nil || n < atLeast {
+		x.undercounted.Add(1)
+		x.worst.Do(func() {
+			x.r.printf("   dashboard: %s events, but %s had their OK before it was asked\n", first, thousands(atLeast))
+		})
+	}
+}
+
+var exceptionName = regexp.MustCompile(`DB::\w*Exception: `)
+
 // short keeps a server's error readable in one line: its first sentence.
 func short(s string) string {
-	s = strings.TrimPrefix(firstLine(s), "Code: ")
-	if _, rest, ok := strings.Cut(s, "DB::Exception: "); ok {
-		s = rest
+	s = firstLine(s)
+	if at := exceptionName.FindStringIndex(s); at != nil {
+		s = s[at[1]:]
 	}
 	s, _, _ = strings.Cut(s, " (version ")
 	if r := []rune(s); len(r) > 100 {

@@ -29,6 +29,14 @@ func TestCompare(t *testing.T) {
 	}
 }
 
+func TestCompareShards(t *testing.T) {
+	given := []ledger.Row{{EventID: "a"}, {EventID: "b"}, {EventID: "c"}}
+	got := CompareShards(given, map[string]int{"a": 1, "b": 2}).SLI // b on two shards
+	if got["lost_rows"] != 1 || got["duplicate_rows"] != 1 {
+		t.Errorf("got %v, want one lost and one duplicate", got)
+	}
+}
+
 func TestCompareServers(t *testing.T) {
 	given := []ledger.Row{{EventID: "a"}, {EventID: "b"}, {EventID: "c"}}
 	for _, c := range []struct {

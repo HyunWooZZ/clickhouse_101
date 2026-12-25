@@ -1,0 +1,3 @@
+-- The loader sends this statement with every batch, to one server after another.
+-- Settings go before FORMAT: INSERT INTO ... SETTINGS name = value FORMAT ...
+INSERT INTO game_events FORMAT JSONEachRow

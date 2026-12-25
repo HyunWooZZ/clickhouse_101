@@ -100,6 +100,23 @@ func TestLevelFiles(t *testing.T) {
 					if loses {
 						exists(t, q.ID, "runbook", r.Runbook)
 					}
+					if (r.Local == "") != (r.Dashboard == "") {
+						t.Errorf("%s: a run on shards needs local and dashboard, others have neither", q.ID)
+					}
+					if r.Dashboard != "" {
+						exists(t, q.ID, "dashboard", r.Dashboard)
+					}
+				case "shards":
+					if len(r.Queries) == 0 || r.Timeout.Duration <= 0 || r.Table == "" || r.Local == "" || len(q.SLOs) == 0 || len(q.Chaos) > 0 {
+						t.Errorf("%s: a shards run needs queries, table, local, timeout, and SLOs, and has no chaos", q.ID)
+					}
+					for _, query := range r.Queries {
+						exists(t, q.ID, "query", query.File)
+						if query.Truth == "" {
+							t.Errorf("%s: %s needs a truth", q.ID, query.File)
+						}
+					}
+					continue
 				case "query":
 					if len(r.Queries) == 0 || r.Timeout.Duration <= 0 || r.Table == "" || len(q.SLOs) == 0 || len(q.Chaos) > 0 {
 						t.Errorf("%s: a query run needs queries, table, timeout, and SLOs, and has no chaos", q.ID)
@@ -140,7 +157,7 @@ func TestLevelFiles(t *testing.T) {
 						t.Errorf("%s: %s at %s does not fit into %.0f s of traffic", q.ID, c.Action, c.At.Duration, lasts)
 					}
 					switch {
-					case r.Kind == "load" && c.Action == "drop_answers" && c.Count > 0 && c.For.Duration == 0:
+					case (r.Kind == "load" || r.Kind == "cluster") && c.Action == "drop_answers" && c.Count > 0 && c.For.Duration == 0:
 					case r.Kind == "load" && c.Action == "kill_server" && c.For.Duration > 0 && c.Count == 0:
 					case r.Kind == "cluster" && c.Action == "restart_server" && c.For.Duration > 0 && c.Count == 0:
 					// The dead server's session must be over before the new one moves in.

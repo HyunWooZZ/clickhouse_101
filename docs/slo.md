@@ -37,6 +37,7 @@ You never grade yourself. The **ledger** records everything the game servers han
 
 - **lost_rows**: events in the ledger that are missing from the table
 - **duplicate_rows**: extra rows with the same `event_id`
+- **undercounts**: on shards, how many answers of the dashboard left out events that already had their OK. An error does not count: whoever sees it knows that something is missing
 - **incomplete_servers**: on a cluster, how many servers lack an event that another one has
 - **inserted_parts**: how many parts your INSERTs wrote, from `system.part_log`
 - **max_staleness_seconds**: how far the table was behind the game at the worst moment. While your program runs, quest reads the newest `event_time` four times a second, as a dashboard would

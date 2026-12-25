@@ -76,7 +76,14 @@ type Quest struct {
 // and sends the game's events to one server after another with the learner's
 // statement Insert. When a server is lost for good, a new one with an empty
 // disk takes its place, and quest runs the learner's Runbook. Graded by what
-// each server's table holds.
+// each server's table holds. With Local, the servers are three shards: Table is
+// distributed over the tables Local, and while the game runs, quest keeps
+// asking the learner's query Dashboard how many events there are.
+//
+// Kind "shards": quest runs Schema on the first of three shards, fills Table
+// with ShardRows events, and runs Queries on it. Graded by how evenly the rows
+// are spread over the tables Local, whether the answers are right, and how many
+// servers a query asks.
 //
 // Kind "answers": the learner looks into lab.game_events and writes what they
 // find into the quest's Answer section; quest asks the server for the truth.
@@ -95,7 +102,10 @@ type Run struct {
 	Erase   bool     `yaml:"erase"`
 	Insert  string   `yaml:"insert"`
 	Runbook string   `yaml:"runbook"`
-	Answers []Answer `yaml:"answers"`
+	// Local is the table on each shard that holds the rows.
+	Local     string   `yaml:"local"`
+	Dashboard string   `yaml:"dashboard"`
+	Answers   []Answer `yaml:"answers"`
 }
 
 // Answer is one question of an answers run: the learner writes "Key: value",
@@ -105,10 +115,13 @@ type Answer struct {
 	SQL string `yaml:"sql"`
 }
 
-// Query is a fixed query of a query run; SLI names the rows it reads.
+// Query is a query of a query or shards run; SLI names the rows it reads, or
+// the servers it asks. Truth is the query for the right answer, for a File that
+// is the learner's to change.
 type Query struct {
-	File string `yaml:"file"`
-	SLI  string `yaml:"sli"`
+	File  string `yaml:"file"`
+	SLI   string `yaml:"sli"`
+	Truth string `yaml:"truth"`
 }
 
 // Step is one part of a quest. Its code is marked TODO(<quest ID><step ID>),
@@ -142,7 +155,8 @@ func (s SLO) Met(v float64) bool {
 // ChaosStep is one failure quest causes while the learner's program runs.
 //
 // drop_answers: the server stores the next Count INSERTs, but the program never
-// hears about it: the connection ends without an answer.
+// hears about it: the connection ends without an answer. The same in cluster
+// runs.
 //
 // kill_server: the server crashes (SIGKILL) right after it acknowledged an
 // INSERT, and starts again after For.
