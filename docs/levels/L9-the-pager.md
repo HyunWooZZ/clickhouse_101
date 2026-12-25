@@ -133,6 +133,8 @@ curl -s http://127.0.0.1:28304/metrics | grep -v '^#' | sort | diff before.txt -
 
 ### 💀 L9-3 Let me sleep
 
+The planned restart takes about 4 seconds, and at most 6. If this machine needs longer, quest accepts a page that waited for those 6 seconds.
+
 Parts are the new topic. L2 showed that every INSERT makes one. ClickHouse 26.8 slows INSERTs down when a partition has 1,000 parts, and refuses them at 3,000. A healthy table here has fewer than ten, and a small script can bring it to about a hundred for a moment.
 
 ## Why this way? / Other options
@@ -143,7 +145,7 @@ Parts are the new topic. L2 showed that every INSERT makes one. ClickHouse 26.8 
 
 | Page | Rule | Why this number |
 |---|---|---|
-| ServerDown | `up == 0`, `for: 8s` | A restart takes about 4 seconds here |
+| ServerDown | `up == 0`, `for: 8s` | A planned restart takes about 4 seconds here, and at most 6 |
 | ReplicaBehind | `ClickHouseAsyncMetrics_ReplicasMaxAbsoluteDelay > 10` | It grows by one every second, so the limit is also the waiting time |
 | CannotWrite | `ClickHouseMetrics_ReadonlyReplica > 0`, `for: 5s` | A server is read-only for a moment after every start |
 | TooManyParts | `ClickHouseAsyncMetrics_MaxPartCountForPartition > 300` | Well above the script, well below the 1,000 where INSERTs get slow |

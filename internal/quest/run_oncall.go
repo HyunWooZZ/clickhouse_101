@@ -24,6 +24,9 @@ const (
 	settle = 8 * time.Second
 	// resolve is how long a page may go on after its incident is over.
 	resolve = 20 * time.Second
+	// plannedRestart is how long a restart may take before it is no longer
+	// harmless. On a busy machine one takes longer, and then a page is right.
+	plannedRestart = 6 * time.Second
 )
 
 // NightEvent is something that happens during an on-call run. A harmless one
@@ -40,18 +43,21 @@ var nightEvents = map[string]struct {
 	server string // the one in trouble, which the page has to name; "" is any
 	cause  func(*oncall, context.Context) error
 	heal   func(*oncall, context.Context) error
+	// planned is how long a harmless event may last and stay harmless, if that
+	// depends on the machine.
+	planned time.Duration
 }{
 	"server_gone": {"server 3 is gone", "3",
 		func(o *oncall, ctx context.Context) error { return o.c.Servers[2].Kill() },
-		func(o *oncall, ctx context.Context) error { return o.c.Start(ctx) }},
+		func(o *oncall, ctx context.Context) error { return o.c.Start(ctx) }, 0},
 	"falls_behind": {"server 2 no longer gets the other servers' rows", "2",
 		func(o *oncall, ctx context.Context) error { return o.on(ctx, 1, "SYSTEM STOP FETCHES "+oncallTable) },
-		func(o *oncall, ctx context.Context) error { return o.on(ctx, 1, "SYSTEM START FETCHES "+oncallTable) }},
+		func(o *oncall, ctx context.Context) error { return o.on(ctx, 1, "SYSTEM START FETCHES "+oncallTable) }, 0},
 	"cannot_write": {"servers 2 and 3 are gone, and server 1 takes no INSERTs without them", "1",
 		func(o *oncall, ctx context.Context) error {
 			return errors.Join(o.c.Servers[1].Kill(), o.c.Servers[2].Kill())
 		},
-		func(o *oncall, ctx context.Context) error { return o.c.Start(ctx) }},
+		func(o *oncall, ctx context.Context) error { return o.c.Start(ctx) }, 0},
 	"parts_pile_up": {"somebody inserts row by row, and merges do not keep up", "",
 		func(o *oncall, ctx context.Context) error {
 			if err := o.everywhere(ctx, "SYSTEM STOP MERGES "+oncallTable); err != nil {
@@ -63,7 +69,7 @@ var nightEvents = map[string]struct {
 		func(o *oncall, ctx context.Context) error {
 			o.stopDrip()
 			return o.everywhere(ctx, "SYSTEM START MERGES "+oncallTable)
-		}},
+		}, 0},
 
 	"broken_queries": {"an analyst runs 30 queries with a typo", "",
 		func(o *oncall, ctx context.Context) error {
@@ -71,14 +77,14 @@ var nightEvents = map[string]struct {
 				o.c.Servers[i%lab.Size].Query(ctx, "SELECT amuont FROM "+oncallTable, nil)
 			}
 			return nil
-		}, nil},
+		}, nil, 0},
 	"quick_restart": {"server 2 restarts for a new setting", "",
 		func(o *oncall, ctx context.Context) error {
 			if err := o.c.Servers[1].Stop(); err != nil {
 				return err
 			}
 			return o.c.Start(ctx)
-		}, nil},
+		}, nil, plannedRestart},
 	"short_lag": {"the link to server 2 is slow for four seconds", "",
 		func(o *oncall, ctx context.Context) error {
 			if err := o.on(ctx, 1, "SYSTEM STOP FETCHES "+oncallTable); err != nil {
@@ -86,7 +92,7 @@ var nightEvents = map[string]struct {
 			}
 			time.Sleep(4 * time.Second)
 			return o.on(ctx, 1, "SYSTEM START FETCHES "+oncallTable)
-		}, nil},
+		}, nil, 0},
 	"small_inserts": {"a script inserts 100 single rows", "",
 		func(o *oncall, ctx context.Context) error {
 			for i := range 100 {
@@ -95,7 +101,7 @@ var nightEvents = map[string]struct {
 				}
 			}
 			return nil
-		}, nil},
+		}, nil, 0},
 }
 
 const oncallTable = Database + ".game_events"
@@ -189,10 +195,15 @@ func (r *Runner) runOncall(ctx context.Context, q *Quest) (bool, map[string]floa
 			if err := ev.cause(o, ctx); err != nil {
 				return false, nil, fmt.Errorf("%s: %w", night.Event, err)
 			}
+			lasted := time.Since(began)
 			if err := sleep(ctx, settle); err != nil {
 				return o.outOfTime(ctx, err)
 			}
 			for _, p := range o.since(began) {
+				if deserved(p.at.Sub(began), lasted, ev.planned) {
+					r.printf("   ⏳ t+%s %s pages. That took %.0f s and was planned for %s, so the page is right\n", o.at(p.at), p, lasted.Seconds(), ev.planned)
+					continue
+				}
 				blame(p, "for nothing")
 			}
 			continue
@@ -231,6 +242,13 @@ func (r *Runner) runOncall(ctx context.Context, q *Quest) (bool, map[string]floa
 	}
 	r.printf("🌅 t+%s The night is over\n", o.at(time.Now()))
 	return r.printSLOs(q, sli), sli, nil
+}
+
+// deserved reports whether a page that came after some time was right although
+// the event is a harmless one: it lasted longer than planned, and the page
+// waited for that.
+func deserved(after, lasted, planned time.Duration) bool {
+	return planned > 0 && lasted > planned && after >= planned
 }
 
 func (o *oncall) outOfTime(ctx context.Context, err error) (bool, map[string]float64, error) {
