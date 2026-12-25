@@ -25,6 +25,33 @@ const eventsColumnsSQL = `concat('e', toString(number)) AS event_id,
 const eventsTableSQL = `CREATE TABLE %s (event_id String, event_type LowCardinality(String), player_id String, server_id LowCardinality(String),
 	event_time DateTime64(3), platform LowCardinality(String), amount UInt32) ENGINE = MergeTree %s`
 
+func init() {
+	register("retention", kind{
+		play:  (*Runner).runRetention,
+		facts: func(*Run) []string { return []string{thousands(retentionRows) + " events of the last 60 days"} },
+		slis: map[string]string{
+			"table_mb":          "The table takes at most {n} MB on disk",
+			"missing_purchases": "Every purchase is still there, however old",
+			"overdue_events":    "No other event is older than its 30 days",
+		},
+		files: func(r *Run) []string { return []string{r.Schema} },
+	})
+	register("diskfull", kind{
+		play: (*Runner).runDiskFull,
+		facts: func(*Run) []string {
+			return []string{"four months of events, " + thousands(diskMonthRows) + " each", "a disk of its own, full", "an INSERT three times a second"}
+		},
+		slis: map[string]string{
+			"wrong_purchases": "Every purchase is there exactly once, in one table or the other",
+			"missing_events":  "No event of November or December is missing",
+			"blocked_seconds": "INSERTs work again within {n} s",
+			"free_mb":         "At least {n} MB of the disk are free afterwards",
+		},
+		files:   func(r *Run) []string { return []string{r.Runbook} },
+		trouble: true,
+	})
+}
+
 // retentionRows is how many events a retention run has.
 const retentionRows = 3_000_000
 

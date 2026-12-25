@@ -1,7 +1,7 @@
 package quest
 
 import (
-	"cmp"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -67,7 +67,12 @@ func TestLevelFiles(t *testing.T) {
 					t.Errorf("%s: a boss fight needs chaos, or queries that pull in two directions", q.ID)
 				}
 				for _, s := range q.SLOs {
-					known := slices.Concat(referee.SLINames, ChangesSLINames, ClusterSLINames, OncallSLINames, kinds[cmp.Or(q.Run, &Run{}).Kind].slis)
+					known := slices.Concat(referee.SLINames, ChangesSLINames, ClusterSLINames, OncallSLINames)
+					if q.Run != nil {
+						if k, ok := kinds[q.Run.Kind]; ok {
+							known = slices.Collect(maps.Keys(k.slis))
+						}
+					}
 					if !slices.Contains(known, s.SLI) {
 						t.Errorf("%s: unknown SLI %q", q.ID, s.SLI)
 					}

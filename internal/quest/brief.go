@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -95,6 +96,9 @@ func (r *Run) learnerFiles() []string {
 		if f != "" {
 			out = append(out, strings.TrimPrefix(f, "./"))
 		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(r.Files)) {
+		out = append(out, r.Files[name])
 	}
 	return out
 }
@@ -346,12 +350,6 @@ var plainSLOs = map[string]string{
 	"wrong_answers":          "Every answer matches what the server says",
 	"wrong_results":          "Every query returns the right answer",
 	"table_mb":               "The table takes at most {n} MB on disk",
-	"missing_purchases":      "Every purchase is still there, however old",
-	"overdue_events":         "No other event is older than its 30 days",
-	"wrong_purchases":        "Every purchase is there exactly once, in one table or the other",
-	"missing_events":         "No event of November or December is missing",
-	"blocked_seconds":        "INSERTs work again within {n} s",
-	"free_mb":                "At least {n} MB of the disk are free afterwards",
 	"revenue_read_rows":      "The revenue chart reads at most {n} rows",
 	"player_read_rows":       "The player page reads at most {n} rows",
 }
