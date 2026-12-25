@@ -1,0 +1,35 @@
+# variant      quest  expected
+# starter: the code learners receive. The next server goes while the last one is behind; old rows stay where they are.
+starter        L8-2   fail
+starter        L8-3   fail
+# allatonce: nobody answers for some seconds.
+allatonce      L8-2   fail
+# reload: system.server_settings shows the new value, and nothing works with it.
+reload         L8-2   fail
+# sleep: a fixed pause, shorter than the link is slow.
+sleep          L8-2   fail
+# status: /replicas_status calls a server fine that is seconds behind.
+status         L8-2   fail
+# poll: another right way.
+poll           L8-2   pass
+# insertdelete: a third of November counts twice until it is deleted.
+insertdelete   L8-3   fail
+# gap: a third of November is nowhere for a moment.
+gap            L8-3   fail
+# nopause: open batches are stored in the old layout and again in the new one.
+nopause        L8-3   fail
+# allpaused: right numbers, but the loader waits for the whole copy.
+allpaused      L8-3   fail
+# background: the switch comes before the copied rows do.
+background     L8-3   fail
+# oneserver: server 2 still reads and fills the old tables.
+oneserver      L8-3   fail
+# nowindow: the new tables do not recognize a repeated batch.
+nowindow       L8-3   fail
+# mv: another right way. A materialized view forwards what is new.
+mv             L8-3   pass
+# final: the reference solution, twice around.
+final          L8-2   pass
+final          L8-3   pass
+final          L8-2   pass
+final          L8-3   pass

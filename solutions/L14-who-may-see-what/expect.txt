@@ -1,0 +1,36 @@
+# variant    quest  expected
+# starter: the code learners receive. Too many rights, and a runbook that stops the INSERTs.
+starter      L14-2  fail
+starter      L14-3  fail
+# denylist: every column but one. Next week's column is open.
+denylist     L14-2  fail
+# everybody: two permissive policies show everything.
+everybody    L14-2  fail
+# toall: the policy hides rows from the analysts and from the views.
+toall        L14-2  fail
+# readloader: gives the loader the right to read that the view asked for.
+readloader   L14-2  fail
+# asis: exact grants, and the views still run with the rights of whoever uses them.
+asis         L14-2  fail
+# hostnone: Mira's open connection goes on.
+hostnone     L14-3  fail
+# revoke: the view worked with Mira's rights, so every INSERT is refused.
+revoke       L14-3  fail
+# helper: forgets the account that Mira made.
+helper       L14-3  fail
+# atonce: the support tool is refused until it reads its new password.
+atonce       L14-3  fail
+# keepold: the leaked password still works.
+keepold      L14-3  fail
+# textaudit: misses SELECT *, and accuses a comment.
+textaudit    L14-3  fail
+# dropview: the INSERTs work, and the revenue stands still.
+dropview     L14-3  fail
+# other: other right ways. An owner for the views and a restrictive policy; a new account instead of a new password.
+other        L14-2  pass
+other        L14-3  pass
+# final: the reference solution, twice around.
+final        L14-2  pass
+final        L14-3  pass
+final        L14-2  pass
+final        L14-3  pass
