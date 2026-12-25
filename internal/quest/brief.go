@@ -91,7 +91,7 @@ func places(q *Quest, todos []Todo, tag string) []string {
 // learnerFiles are the files a run takes from the learner.
 func (r *Run) learnerFiles() []string {
 	var out []string
-	for _, f := range []string{r.Program, r.Schema, r.Insert, r.Runbook, r.Totals, r.Dashboard} {
+	for _, f := range []string{r.Program, r.Schema, r.Insert, r.Runbook, r.Totals, r.Dashboard, r.Rules} {
 		if f != "" {
 			out = append(out, strings.TrimPrefix(f, "./"))
 		}
@@ -327,6 +327,9 @@ var plainSLOs = map[string]string{
 	"completed":              "The run finishes without an error",
 	"lost_rows":              "No event is missing from the table",
 	"incomplete_servers":     "Every server holds every event that another server has",
+	"missed_incidents":       "Every incident pages somebody, and the page names the server",
+	"false_pages":            "Nobody is paged unless there is an incident",
+	"slowest_page_seconds":   "Every page comes within {n} s",
 	"undercounts":            "The dashboard never leaves out an event that had its OK",
 	"largest_shard_pct":      "No shard holds more than {n}% of the rows",
 	"player_page_servers":    "The player page asks at most {n} server",
@@ -511,6 +514,19 @@ func runFacts(r *Run) []string {
 		facts := []string{thousands(DatasetRows) + " rows in the table"}
 		for _, q := range r.Queries {
 			facts = append(facts, filepath.Base(q.File))
+		}
+		return facts
+	}
+	if r.Kind == "oncall" {
+		harmless := 0
+		for _, e := range r.Night {
+			if e.Harmless {
+				harmless++
+			}
+		}
+		facts := []string{"three servers, watched once a second", fmt.Sprintf("%d incidents", len(r.Night)-harmless)}
+		if harmless > 0 {
+			facts = append(facts, fmt.Sprintf("%d events that are harmless", harmless))
 		}
 		return facts
 	}

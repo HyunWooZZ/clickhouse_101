@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -31,7 +32,7 @@ func Doctor(ctx context.Context, s *lab.Server) []Check {
 		bin.OK = false
 		bin.Detail += ", but the course uses " + lab.Version
 	}
-	checks = append(checks, bin)
+	checks = append(checks, bin, command(ctx, "prometheus", "run `make tools` (only L9 needs it)", filepath.Join(filepath.Dir(s.Bin), "prometheus"), "--version"))
 	if !bin.OK {
 		return checks
 	}
@@ -46,7 +47,6 @@ func Doctor(ctx context.Context, s *lab.Server) []Check {
 
 func java(ctx context.Context) Check {
 	c := command(ctx, "java", "rebuild the dev container, or install JDK 25", "java", "-version")
-	c.Detail, _, _ = strings.Cut(c.Detail, "\n")
 	if c.OK && !strings.Contains(c.Detail, `"25`) {
 		c.OK = false
 		c.Detail += ", but the course's programs need Java 25"
@@ -58,7 +58,7 @@ func command(ctx context.Context, name, fix string, args ...string) Check {
 	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(cctx, args[0], args[1:]...).CombinedOutput()
-	detail := strings.TrimSpace(string(out))
+	detail, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
 	if err != nil && detail == "" {
 		detail = err.Error()
 	}

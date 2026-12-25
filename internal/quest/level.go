@@ -85,6 +85,11 @@ type Quest struct {
 // are spread over the tables Local, whether the answers are right, and how many
 // servers a query asks.
 //
+// Kind "oncall": quest runs three servers and Prometheus with the learner's
+// alerting Rules, and causes the events of Night one after another. Graded by
+// the incidents nobody was paged for, the pages for nothing, and how long the
+// slowest page took.
+//
 // Kind "answers": the learner looks into lab.game_events and writes what they
 // find into the quest's Answer section; quest asks the server for the truth.
 type Run struct {
@@ -103,9 +108,12 @@ type Run struct {
 	Insert  string   `yaml:"insert"`
 	Runbook string   `yaml:"runbook"`
 	// Local is the table on each shard that holds the rows.
-	Local     string   `yaml:"local"`
-	Dashboard string   `yaml:"dashboard"`
-	Answers   []Answer `yaml:"answers"`
+	Local     string `yaml:"local"`
+	Dashboard string `yaml:"dashboard"`
+
+	Rules   string       `yaml:"rules"`
+	Night   []NightEvent `yaml:"night"`
+	Answers []Answer     `yaml:"answers"`
 }
 
 // Answer is one question of an answers run: the learner writes "Key: value",

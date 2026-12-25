@@ -31,10 +31,13 @@ for level in "${levels[@]}"; do
   # The guides name the default port; a learner's own server may be using it.
   port=$((29500 + ${level#L}))
   sed -i.bak "s/--port 29000/--port $port/" "$work/commands.sh"
+  # The same for the cluster's metrics (28304 to 28306) and Prometheus (28307).
+  cluster=$((17000 + ${level#L} * 50))
+  for i in 4 5 6 7; do sed -i.bak "s/127\.0\.0\.1:2830$i/127.0.0.1:$((cluster + i))/g" "$work/commands.sh"; done
   code=0
   (
     cd "$work"
-    export PATH="$work/bin:$PATH" QUEST_HTTP_PORT=$((port - 1000)) QUEST_TCP_PORT=$port QUEST_CLUSTER_PORT=$((17000 + ${level#L} * 50))
+    export PATH="$work/bin:$PATH" QUEST_HTTP_PORT=$((port - 1000)) QUEST_TCP_PORT=$port QUEST_CLUSTER_PORT=$cluster
     quest up >/dev/null
     code=0
     bash -euo pipefail commands.sh </dev/null >output.log 2>&1 || code=$?

@@ -61,6 +61,8 @@ func (r *Runner) Check(ctx context.Context, l *Level, q *Quest) (passed, prepare
 			play = r.runCluster
 		case "shards":
 			play = r.runShards
+		case "oncall":
+			play = r.runOncall
 		}
 		if passed, sli, err = play(ctx, q); err != nil {
 			return false, false, nil, err

@@ -62,11 +62,11 @@ func TestLevelFiles(t *testing.T) {
 					t.Errorf("%s: missions and boss fights need hints and a run", q.ID)
 				}
 				// In a query run, the trouble is a second team with other questions.
-				if q.Type == "boss" && len(q.Chaos) == 0 && (q.Run == nil || (len(q.Run.Queries) < 2 && !q.Run.Erase)) {
+				if q.Type == "boss" && len(q.Chaos) == 0 && (q.Run == nil || (len(q.Run.Queries) < 2 && !q.Run.Erase && len(q.Run.Night) == 0)) {
 					t.Errorf("%s: a boss fight needs chaos, or queries that pull in two directions", q.ID)
 				}
 				for _, s := range q.SLOs {
-					if !slices.Contains(slices.Concat(referee.SLINames, ChangesSLINames, ClusterSLINames), s.SLI) {
+					if !slices.Contains(slices.Concat(referee.SLINames, ChangesSLINames, ClusterSLINames, OncallSLINames), s.SLI) {
 						t.Errorf("%s: unknown SLI %q", q.ID, s.SLI)
 					}
 					if (s.Op != "<=" && s.Op != ">=") || s.Why == "" {
@@ -80,7 +80,7 @@ func TestLevelFiles(t *testing.T) {
 					continue
 				}
 				r := q.Run
-				if r.Kind != "answers" {
+				if r.Kind != "answers" && r.Kind != "oncall" {
 					exists(t, q.ID, "schema", r.Schema)
 				}
 				switch r.Kind {
@@ -106,6 +106,17 @@ func TestLevelFiles(t *testing.T) {
 					if r.Dashboard != "" {
 						exists(t, q.ID, "dashboard", r.Dashboard)
 					}
+				case "oncall":
+					exists(t, q.ID, "rules", r.Rules)
+					if r.Timeout.Duration <= 0 || len(q.SLOs) == 0 || len(q.Chaos) > 0 {
+						t.Errorf("%s: an on-call run needs a timeout and SLOs, and has its own events instead of chaos", q.ID)
+					}
+					for _, e := range r.Night {
+						if ev, ok := nightEvents[e.Event]; !ok || (ev.heal == nil) != e.Harmless {
+							t.Errorf("%s: %+v is no event, or not of this kind", q.ID, e)
+						}
+					}
+					continue
 				case "shards":
 					if len(r.Queries) == 0 || r.Timeout.Duration <= 0 || r.Table == "" || r.Local == "" || len(q.SLOs) == 0 || len(q.Chaos) > 0 {
 						t.Errorf("%s: a shards run needs queries, table, local, timeout, and SLOs, and has no chaos", q.ID)

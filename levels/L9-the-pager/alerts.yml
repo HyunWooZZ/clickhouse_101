@@ -1,0 +1,29 @@
+# Alerting rules for the three ClickHouse servers, in Prometheus's own format.
+# quest starts Prometheus with this file before every check.
+#
+# An alert with the label severity: page wakes somebody up. Anything else is a
+# ticket for the morning, and quest does not count it.
+#
+# Every metric has the label server (1, 2, or 3). Keep it in your alerts: the page
+# has to say where the trouble is. The lab looks once a second, so ten seconds
+# here are like ten minutes in real life.
+#
+# The previous owner's note: "These have been quiet for a year, so all is well."
+groups:
+  - name: clickhouse
+    rules:
+      - alert: ServerDown
+        expr: up == 0
+        labels: {severity: page}
+
+      - alert: QueriesFail
+        expr: ClickHouseProfileEvents_FailedQuery > 0
+        labels: {severity: page}
+
+      # If nobody can write, INSERTs fail.
+      - alert: CannotWrite
+        expr: rate(ClickHouseProfileEvents_FailedInsertQuery[10s]) > 0
+        labels: {severity: page}
+
+      # TODO(L9-2): cause each kind of trouble by hand and see which metric moves.
+      # Which of these rules would have noticed it, and which kind has no rule?
