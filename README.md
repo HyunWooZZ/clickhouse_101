@@ -21,6 +21,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 | [L7 Too Big for One Server](docs/levels/L7-too-big-for-one-server.md) | Sharding keys, distributed queries, honest numbers |
 | [L9 The Pager](docs/levels/L9-the-pager.md) | Metrics, Prometheus, alerts that are worth waking up for |
 | [L10 The Disk Fills Up](docs/levels/L10-the-disk-fills-up.md) | Codecs, TTLs, making room on a full disk |
+| [L13 The Day After](docs/levels/L13-the-day-after.md) | Backups, their chain, and the way back when somebody drops the database |
 
 ## Start
 

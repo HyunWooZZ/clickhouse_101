@@ -1,0 +1,113 @@
+id: L13
+act: 3
+title: The Day After
+book: "Docs: Backup and restore in ClickHouse"
+guide: docs/levels/L13-the-day-after.md
+notes: NOTES.md
+
+sla: |
+  Our promise to finance, for the day somebody makes a mistake:
+  - At most the last hour of events is gone (the RPO), and we know which one.
+  - The tables are back within a minute (the RTO), and their numbers are right.
+
+quests:
+  - id: L13-1
+    type: tutorial
+    title: Drop it, and get it back
+    points: 10
+    goal: |
+      Back up a table, write some more lines, and drop it: once in the kind way, and once for good.
+      Then get it back, and look for the lines that are missing. The commands are in the guide.
+    read: ["1. A copy that obeys is not a backup", "2. The first minutes"]
+    predict: ["L13-1 Prediction"]
+    answer: ["L13-1 Observation"]
+
+  - id: L13-2
+    type: mission
+    title: Two years without an error
+    points: 30
+    goal: |
+      A script makes a backup every hour, and it never reported a problem. Nobody ever tried to
+      restore one. Tonight somebody drops the database. Write the script, and the way back, so that
+      only the events of the last hour are gone.
+    read: ["3. A backup is files with a name", "4. A chain of backups", "5. A table is not alone"]
+    steps:
+      - {id: a, title: "Make a backup every hour, within the budget", slos: [lost_hours, backup_mb]}
+      - {id: b, title: "Bring everything back, and once", slos: [duplicate_rows, wrong_totals, restore_seconds]}
+    predict: ["L13-2 Prediction"]
+    run:
+      kind: backups
+      files:
+        backup: levels/L13-the-day-after/backup.sh
+        restore: levels/L13-the-day-after/restore.sh
+      timeout: 300s
+    slos:
+      - sli: lost_hours
+        op: "<="
+        target: 1
+        unit: hours
+        why: Finance can live without the hour since the last backup. That is what an hourly backup promises.
+      - sli: backup_mb
+        op: "<="
+        target: 170
+        unit: MB
+        why: The disk for backups has to hold a month of nights like this one.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: events
+        why: Revenue that came back twice is as wrong as revenue that is gone.
+      - sli: wrong_totals
+        op: "<="
+        target: 0
+        unit: days
+        why: Finance reads the totals, not the events, and it goes on reading them tomorrow.
+      - sli: restore_seconds
+        op: "<="
+        target: 60
+        unit: s
+        why: Nobody can work without the tables, and finance was promised a minute.
+
+  - id: L13-3
+    type: boss
+    title: The night nothing was left
+    points: 50
+    goal: |
+      Server 1 crashed, somebody made room on the backup disk, and then the database was dropped on
+      all three servers, for good. What is left is a directory with backups and the loader's journal.
+      Write the runbook that brings back every event, once, on every server.
+    read: ["4. A chain of backups", "6. How much, and how long", "7. Three servers, one backup"]
+    predict: ["L13-3 Prediction"]
+    answer: ["L13-3 Retrospective"]
+    run:
+      kind: recovery
+      runbook: levels/L13-the-day-after/recover.sh
+      timeout: 300s
+    slos:
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: events
+        why: The loader still has every event since the last good backup, so nothing has to be gone.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: events
+        why: The journal says what was sent, not what is missing.
+      - sli: incomplete_servers
+        op: "<="
+        target: 0
+        unit: servers
+        why: With one copy, the next broken disk would be the end of this story.
+      - sli: wrong_totals
+        op: "<="
+        target: 0
+        unit: days
+        why: The first thing finance opens in the morning is the revenue per day.
+
+  - id: L13-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L13-4 Quiz 1", "L13-4 Quiz 2", "L13-4 Quiz 3"]

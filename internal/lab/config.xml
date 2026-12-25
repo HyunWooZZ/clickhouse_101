@@ -34,9 +34,14 @@
 
     <!-- A disk of its own for the tables of L10. quest changes
          keep_free_space_bytes while it runs, so that the disk seems to have a
-         fixed size, whatever else is on the real one. -->
+         fixed size, whatever else is on the real one. The disk "backups" is
+         where BACKUP may write (L13); the servers of the cluster share one. -->
+    <backups><allowed_disk>backups</allowed_disk></backups>
     <storage_configuration>
-        <disks><small><path>{{dir}}/small/</path><keep_free_space_bytes>{{small_keep_free}}</keep_free_space_bytes></small></disks>
+        <disks>
+            <small><path>{{dir}}/small/</path><keep_free_space_bytes>{{small_keep_free}}</keep_free_space_bytes></small>
+            <backups><type>local</type><path>{{backups}}/</path></backups>
+        </disks>
         <policies><small><volumes><main><disk>small</disk></main></volumes></small></policies>
     </storage_configuration>
 
