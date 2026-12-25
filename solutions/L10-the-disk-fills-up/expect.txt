@@ -1,0 +1,27 @@
+# variant  quest  expected
+# starter: the code learners receive. The TTL deletes purchases; the DELETE waits for space for ever.
+starter    L10-2  fail
+starter    L10-3  fail
+# deltaonly: the time is almost free, and the long texts are as large as before.
+deltaonly  L10-2  fail
+# nottl: small, but nothing ever goes.
+nottl      L10-2  fail
+# zstd, bigkey, partitions: other right ways.
+zstd       L10-2  pass
+bigkey     L10-2  pass
+partitions L10-2  pass
+# nosync: the dropped table keeps its files, so there is no room for the copy.
+nosync     L10-3  fail
+# truncate: needs space itself.
+truncate   L10-3  fail
+# dropfirst: room at once, without the old purchases.
+dropfirst  L10-3  fail
+# snapshot: forgets the frozen parts, which hold the space.
+snapshot   L10-3  fail
+# mutation: another right way. Deletes month by month, once there is room for it.
+mutation   L10-3  pass
+# final: the reference solution, twice around.
+final      L10-2  pass
+final      L10-3  pass
+final      L10-2  pass
+final      L10-3  pass
