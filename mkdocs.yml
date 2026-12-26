@@ -150,6 +150,13 @@ nav:
           - "🔵 L16-2 · Quiet is not healthy": quests/L16-2.md
           - "💀 L16-3 · The night nobody was told about": quests/L16-3.md
           - "🧠 L16-4 · Interview prep": quests/L16-4.md
+  - "The raid":
+      - L17 Event Night:
+          - Guide: levels/L17-event-night.md
+          - "🟢 L17-1 · A million events on the scale": quests/L17-1.md
+          - "🔵 L17-2 · The design, and what it is worth": quests/L17-2.md
+          - "💀 L17-3 · Event Night": quests/L17-3.md
+          - "🧠 L17-4 · Interview prep": quests/L17-4.md
   - 한국어:
       - 레벨 맵: ko/curriculum.md
       - 설계: ko/design.md

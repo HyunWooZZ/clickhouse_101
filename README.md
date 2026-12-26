@@ -8,7 +8,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 - **Real failures, real server.** A ClickHouse 26.8 LTS process on your machine, killed with SIGKILL at the worst moment.
 - **Same game as [Kafka Quest](https://github.com/HyunWooZZ/kafka_101)**, same studio, next system.
 
-> 🚧 Under construction: **L1 to L16 are playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
+All 17 levels are playable. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
 
 | Level | You learn |
 |---|---|
@@ -28,6 +28,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 | [L14 Who May See What](docs/levels/L14-who-may-see-what.md) | Least privilege, row policies, views with a definer, rotating a password, auditing |
 | [L15 The MySQL Next Door](docs/levels/L15-the-mysql-next-door.md) | Copy a service's table and keep it right: late commits, deletes, types |
 | [L16 Straight from Kafka](docs/levels/L16-straight-from-kafka.md) | Kafka tables, offsets, broken messages, a replay nobody notices |
+| [L17 Event Night](docs/levels/L17-event-night.md) | The raid: estimate a design before you build it, then keep it alive while a server, a table, and the accounts go missing in one night |
 
 ## Start
 
