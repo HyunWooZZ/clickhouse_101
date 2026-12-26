@@ -1,8 +1,8 @@
 # L3 · The Slow Dashboard
 
-> 📖 Read first, in the ClickHouse docs: [Choosing a primary key](https://clickhouse.com/docs/concepts/best-practices/choosing-a-primary-key)
-> 🎯 Quests: L3-1 🟢 · L3-2 🔵 · L3-3 💀 · L3-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Choosing a primary key](https://clickhouse.com/docs/concepts/best-practices/choosing-a-primary-key)<br>
+> 🎯 Quests: [L3-1](../quests/L3-1.md) 🟢 · [L3-2](../quests/L3-2.md) 🔵 · [L3-3](../quests/L3-3.md) 💀 · [L3-4](../quests/L3-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -23,9 +23,19 @@ Nov 1 00:00    Nov 1 00:35    Nov 1 01:10          Nov 30 23:40
 
 A filter on the key becomes a binary search over these entries, and ClickHouse reads only the granules that can match. A filter on anything else has nothing to search: every granule is read, and rows are dropped afterwards.
 
+![Six granules sorted by time. A filter on the time reads two of them; a filter on the player reads all six.](../figures/l3-granules.svg)
+
+1. The filter is on the sorting key. ClickHouse compares it with the first time of each granule and reads two.
+2. The filter is on something else. The player can be anywhere, so every granule is read.
+
 ### 2. The order of the sorting key
 
 A key with several columns sorts like a phone book: by the first column, then by the second among equal firsts. So a later column only helps where the ones before it are fixed or repeat a lot.
+
+![The same six rows with two sorting keys. With the level first, one country's rows are spread; with the country first, they are one block.](../figures/l3-key-order.svg)
+
+1. The level comes first, and every level has players from everywhere.
+2. The country comes first, and all of its rows are neighbours.
 
 For most queries this order works well: columns compared with `=` first, those with few different values before those with many, and the time range last.
 

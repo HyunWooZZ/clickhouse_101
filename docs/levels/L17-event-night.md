@@ -1,8 +1,8 @@
 # L17 · Event Night
 
-> 📖 Read first, in the ClickHouse docs: [Sizing and hardware recommendations](https://clickhouse.com/docs/guides/oss/best-practices/sizing-and-hardware-recommendations)
-> 🎯 Quests: L17-1 🟢 · L17-2 🔵 · L17-3 💀 · L17-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Sizing and hardware recommendations](https://clickhouse.com/docs/guides/oss/best-practices/sizing-and-hardware-recommendations)<br>
+> 🎯 Quests: [L17-1](../quests/L17-1.md) 🟢 · [L17-2](../quests/L17-2.md) 🔵 · [L17-3](../quests/L17-3.md) 💀 · [L17-4](../quests/L17-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -76,6 +76,12 @@ Then ask about yourself. You are one person, so the second runbook starts when t
 The program behind the wall asks one server after another, and shows what it gets. A load balancer does the same. Neither of them knows whether a server is *ready*. They only know that it answers (L8).
 
 A new server goes through several states: it is up; it has accounts; it has a table; it has all the rows of the table. You decide in which order. For each state, ask what the wall sees when it comes by. An error is honest: the program tries the next server. A number is always believed.
+
+![A wall that asks servers. After an error it asks the next one and shows a right number; a number is shown as it is, complete or not.](../figures/l17-ready.svg)
+
+1. An error is honest. The wall asks the next server and shows its number.
+2. A number looks like any other number. The wall cannot know whether the server has all the rows.
+3. So it shows whatever it got.
 
 ## Quests
 

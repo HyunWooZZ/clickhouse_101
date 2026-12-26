@@ -8,7 +8,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 - **Real failures, real server.** A ClickHouse 26.8 LTS process on your machine, killed with SIGKILL at the worst moment.
 - **Same game as [Kafka Quest](https://github.com/HyunWooZZ/kafka_101)**, same studio, next system.
 
-All 17 levels are playable. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
+All 17 levels are playable. **Guides:** <https://hyunwoozz.github.io/clickhouse_101/> (also in [`docs/`](docs/)). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
 
 | Level | You learn |
 |---|---|
@@ -42,14 +42,14 @@ quest status                  # levels and progress
 quest show                    # what to do now
 ```
 
-`quest show` is the page to work from. It asks for a prediction in the level's `NOTES.md` and says what to build, where, and how it is graded. Then run `quest check <quest>`.
+`quest show` says what counts as passing and what to do, step by step, and links to the quest's web page: the same steps with pictures, commands, and background. Then run `quest check <quest>`.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `quest status` | Levels, quests, score |
-| `quest show [id]` | What to do in a quest; without an ID, the one you are on. `--full` adds the SLA and why each SLO has its target |
+| `quest show [id]` | A quest on one screen, and a link to its web page; without an ID, the quest you are on. `--full` adds the reading, the prediction's question, the SLA, and why each SLO has its target |
 | `quest check <id>` | Build, run, inject failures, and grade |
 | `quest hint <id>` | Reveal the next hint (costs points when you pass; later hints cost more) |
 | `quest up` / `quest down` | Start or stop the ClickHouse server. Your tables are kept |
@@ -68,3 +68,12 @@ Quests run in the database `studio`, which is emptied before every check. Keep y
 ## For people who build the course
 
 `make test` runs the unit tests. `make verify LEVEL=L2-insert-night JOBS=2` proves that a level is fair: the starter and every wrong variant must fail, and the reference solution must pass. It plays in copies with servers of their own, so your files and your record are not touched. Reference solutions live on the `solutions` branch; look only after you pass. To verify a level, fetch them first: `scripts/fetch-solutions.sh` (`main` ignores the folder). A pull request that changes them pushes them to `solutions-pr/<its branch>`; a workflow moves them to `solutions` when it is merged. To build one level, work on a branch `level/L11`: only that level is checked there, with the solutions the branch carries itself. `scripts/check-guides.sh` runs the tutorials' commands exactly as the guides print them. How levels are built: [design](docs/ko/design.md).
+
+**Pictures.** `docs/figures/*.go` draws two kinds: **order** (`New`, one row per actor, time from left to right) and **structure** (`NewMap`, one row per place or case). Red is where it goes wrong. Put a picture into the guide with an alternative text and a numbered list right below it, one item per number. A quest's page shows the pictures of the sections in its `read` list; a section that no quest reads names one with `<!-- pictures for L9-2 -->` below its heading. A picture shows the problem and the mechanism, never a quest's solution.
+
+```bash
+go test ./docs/figures -update                                 # draw the .svg files again
+go test ./internal/quest -run TestQuestPages -update           # write docs/quests again
+```
+
+The tests check that nothing in a picture overlaps, that pages and pictures are current, and that a page gives away no hint. On the site, `docs/assets/pictures.js` enlarges a picture on a click and gives it the colors of the light/dark button.

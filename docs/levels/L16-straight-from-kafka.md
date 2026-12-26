@@ -1,8 +1,8 @@
 # L16 · Straight from Kafka
 
-> 📖 Read first, in the ClickHouse docs: [Kafka table engine](https://clickhouse.com/docs/reference/engines/table-engines/integrations/kafka)
-> 🎯 Quests: L16-1 🟢 · L16-2 🔵 · L16-3 💀 · L16-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Kafka table engine](https://clickhouse.com/docs/reference/engines/table-engines/integrations/kafka)<br>
+> 🎯 Quests: [L16-1](../quests/L16-1.md) 🟢 · [L16-2](../quests/L16-2.md) 🔵 · [L16-3](../quests/L16-3.md) 💀 · [L16-4](../quests/L16-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -32,6 +32,12 @@ quest doctor
 | A `MergeTree` table | Receives what the view passes on | The rows |
 
 Several views can read the same Kafka table, and each sees every row. A row that no view wants is gone from ClickHouse's side: the message counts as read.
+
+![Three messages on their way through a Kafka table and a view into a MergeTree table. The view wants only purchases, so the login is not kept anywhere.](../figures/l16-tables.svg)
+
+1. The Kafka table reads three messages and turns them into rows.
+2. The view passes on what it wants. The login counts as read, and no table has it.
+3. Only here the rows stay.
 
 Columns are matched by name. With `JSONEachRow`, a field that has no column is ignored, and a column that has no field gets its default value. Neither is an error.
 
@@ -67,6 +73,14 @@ Reading begins with the first view you create. So when you create several on a t
 ### 5. Written, but not committed
 
 For each block, ClickHouse does two things: it writes the block into your tables, and then it commits the offsets in Kafka. These are two systems, and there is no transaction around both. The order decides what a crash in between does: messages can come twice, and they do not get lost. That is called **at least once**.
+
+![A timeline of a crash between writing a block and committing its offsets. After the restart, the messages are read again in a larger block.](../figures/l16-at-least-once.svg)
+
+1. ClickHouse reads messages 1 to 5.
+2. It writes them into the table.
+3. It crashes before it has committed the offsets. Kafka does not know that they were read.
+4. After the restart, it reads from the same place, and two more messages have come.
+5. Messages 1 to 5 are in the table twice, and the second block is not the same as the first.
 
 The second time, the block is usually not the same: the messages that came in the meantime are in it, too.
 

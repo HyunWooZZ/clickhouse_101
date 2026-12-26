@@ -1,8 +1,8 @@
 # L13 · The Day After
 
-> 📖 Read first, in the ClickHouse docs: [Backup and restore in ClickHouse](https://clickhouse.com/docs/concepts/features/backup-restore/overview)
-> 🎯 Quests: L13-1 🟢 · L13-2 🔵 · L13-3 💀 · L13-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Backup and restore in ClickHouse](https://clickhouse.com/docs/concepts/features/backup-restore/overview)<br>
+> 🎯 Quests: [L13-1](../quests/L13-1.md) 🟢 · [L13-2](../quests/L13-2.md) 🔵 · [L13-3](../quests/L13-3.md) 💀 · [L13-4](../quests/L13-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -22,6 +22,12 @@ Replication protects you from a broken disk. It does not protect you from yourse
 | `DROP TABLE ... ON CLUSTER ... SYNC`, or any `DROP DATABASE` | Do the same | Cannot help | Has everything up to its time |
 
 A snapshot with `ALTER TABLE ... FREEZE` (L10) is no backup either. It is made of hard links on the same disk, and goes where the disk goes. A backup is a copy **somewhere else**, that nobody changes any more.
+
+![A timeline of a wrong TRUNCATE. The other servers repeat it within a second; the backup still has the rows up to its time.](../figures/l13-obeys.svg)
+
+1. A backup is made, somewhere else.
+2. Somebody runs `TRUNCATE` on the wrong table.
+3. The other replicas do what they are told. Only the backup does not.
 
 ### 2. The first minutes
 
@@ -53,6 +59,13 @@ BACKUP TABLE t TO Disk('backups', 'tuesday') SETTINGS base_backup = Disk('backup
 Parts never change, so most files are in the base already. A merge writes a new part, though, and to a backup that is new data: the next incremental one holds those rows again.
 
 `tuesday` is a whole backup of Tuesday, of which some files lie in `monday`. `RESTORE ... FROM Disk('backups', 'tuesday')` fetches them there by itself. The other side of this: when `monday` is gone, so is `tuesday`, and everything that was built on it. Nothing in `tuesday` looks different then.
+
+![A chain of three backups, each with the new files since the one before. When monday is deleted, tuesday and wednesday are incomplete.](../figures/l13-chain.svg)
+
+1. `tuesday` has only the files that `monday` does not have.
+2. `wednesday` is built on `tuesday`, and so on `monday` as well.
+3. `monday` is deleted. `tuesday` still looks the same, and most of its files are gone.
+4. So are those of every backup after it.
 
 ### 5. A table is not alone
 

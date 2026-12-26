@@ -1,8 +1,8 @@
 # L2 · Insert Night
 
-> 📖 Read first, in the ClickHouse docs: [Selecting an insert strategy](https://clickhouse.com/docs/concepts/best-practices/selecting-an-insert-strategy)
-> 🎯 Quests: L2-1 🟢 · L2-2 🔵 · L2-3 💀 · L2-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Selecting an insert strategy](https://clickhouse.com/docs/concepts/best-practices/selecting-an-insert-strategy)<br>
+> 🎯 Quests: [L2-1](../quests/L2-1.md) 🟢 · [L2-2](../quests/L2-2.md) 🔵 · [L2-3](../quests/L2-3.md) 💀 · [L2-4](../quests/L2-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -16,12 +16,12 @@ Now there is one.
 
 A MergeTree table is a set of **parts**: directories of sorted, compressed columns that never change once written. A synchronous INSERT writes at least one new part, whether it carries one row or a hundred thousand. In the background, ClickHouse merges small parts into bigger ones, which means reading and writing the same rows again.
 
-```
-INSERT 10 rows ──▶ part 1 ─┐
-INSERT 10 rows ──▶ part 2 ─┼── merge ──▶ part 1-3 ─┐
-INSERT 10 rows ──▶ part 3 ─┘                       ├── merge ──▶ ...
-INSERT 10 rows ──▶ part 4 ─────────────────────────┘
-```
+![Four INSERTs of ten rows make four parts, and merges write their rows again and again; one INSERT of forty rows makes one part.](../figures/l2-parts.svg)
+
+1. Every INSERT writes a part, also a small one.
+2. A merge writes the rows of three parts into a new one.
+3. The next merge writes them again. The first rows have now been written three times.
+4. One INSERT with the same 40 rows writes them once.
 
 When INSERTs make parts faster than merges remove them, ClickHouse defends itself: from 1,000 active parts in a partition it slows INSERTs down, and at 3,000 it refuses them with `Too many parts`.
 
@@ -48,6 +48,12 @@ Batching has a cost on both sides: rows that wait are not in the table yet, and 
 
 And there is a fourth case: **no answer at all**. The connection broke, or a timeout passed. The rows may be stored, or not. The client cannot tell.
 
+![A timeline of a crash right after an OK. Rows in a part on disk are still there; rows that were only in a buffer are gone.](../figures/l2-ok.svg)
+
+1. The loader sends an INSERT, and the rows are in a buffer first.
+2. With `wait_for_async_insert=1`, the OK comes when they are in a part.
+3. With `wait_for_async_insert=0`, the OK came long ago. The crash takes the buffer along, and nobody is told.
+
 ### 4. A retry must look like the first try
 
 After "no answer", not sending again risks a loss, and sending again risks a duplicate, unless the server recognizes the repetition. ClickHouse can, per INSERT:
@@ -58,6 +64,15 @@ After "no answer", not sending again risks a loss, and sending again risks a dup
 An INSERT that ClickHouse recognizes returns OK and stores nothing.
 
 What this does *not* do is compare rows. The same 1,000 rows sent as two INSERTs of 500 are two new blocks, and the same rows in another order are a new block too.
+
+![Two retries after a lost answer. The same block is recognized and stores nothing; the same rows cut into two INSERTs are stored again.](../figures/l2-retry.svg)
+
+1. A client sends 1,000 rows. They are stored, and the answer gets lost.
+2. It sends the same rows in the same order again.
+3. The block has the hash of an earlier one. ClickHouse says OK and stores nothing.
+4. The same start: the rows are stored, the answer gets lost.
+5. This time the rows come as two INSERTs.
+6. Two new blocks, two new hashes. All rows are there twice.
 
 ## Quests
 

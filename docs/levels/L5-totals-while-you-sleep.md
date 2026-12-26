@@ -1,8 +1,8 @@
 # L5 · Totals While You Sleep
 
-> 📖 Read first, in the ClickHouse docs: [Incremental materialized views](https://clickhouse.com/docs/concepts/features/materialized-views/incremental-materialized-view)
-> 🎯 Quests: L5-1 🟢 · L5-2 🔵 · L5-3 💀 · L5-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Incremental materialized views](https://clickhouse.com/docs/concepts/features/materialized-views/incremental-materialized-view)<br>
+> 🎯 Quests: [L5-1](../quests/L5-1.md) 🟢 · [L5-2](../quests/L5-2.md) 🔵 · [L5-3](../quests/L5-3.md) 💀 · [L5-4](../quests/L5-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -21,6 +21,13 @@ INSERT 4,000 events ──▶ game_events
 
 So it never sees rows that were there before the view, it does not notice when you change or delete rows later, and it makes totals per INSERT, not per slot.
 
+![A timeline of a table and a materialized view. Rows from before the view and a later DELETE do not reach the view's target.](../figures/l5-trigger.svg)
+
+1. The view is created. It does not look at the rows that are there.
+2. Rows are inserted, and the view's query runs on them.
+3. The result goes into the target table.
+4. Rows are deleted from the source. The view hears nothing of it, and the totals still count them.
+
 ### 2. Totals are finished when you read them
 
 A slot of ten seconds gets rows from ten or more INSERTs. `SummingMergeTree` adds up rows with the same sorting key **when parts merge**. Merges happen in the background, at a time nobody promises, and some parts may never meet.
@@ -33,9 +40,21 @@ Purchases and revenue can: 5 and 3 make 8. The number of *different* buyers cann
 
 ClickHouse can store an aggregate that is not finished yet. `uniqExactState(x)` returns a **state** that still knows the values, `AggregatingMergeTree` merges states with the same key, and `uniqExactMerge(state)` turns them into the number. The same pair exists for every aggregate function, averages and quantiles included.
 
+![Two slots with two buyers each, and Fox in both. Adding up the numbers gives four; merging the states gives three.](../figures/l5-states.svg)
+
+1. Two buyers and two buyers. The sum is 4, and nobody can tell that Fox is in both.
+2. The states still know who it was. Merged, they say 3.
+
 ### 4. A repeated INSERT reaches the view too
 
 In L2 the loader sent a batch again when no answer came, and `game_events` recognized it. With a view there are two tables, and two decisions. When a block is repeated, ClickHouse skips it in the source table but runs the view all the same, because the first try may have failed between the two. Whether the view's rows are stored again is up to the target table, and whether *it* remembers earlier blocks.
+
+![A timeline of a batch that is sent twice. The source table recognizes it, but the view runs again and its totals count the batch a second time.](../figures/l5-repeat.svg)
+
+1. The loader sends batch 7. The rows go into the table, and the totals into the view's target.
+2. No answer came, so the loader sends it again.
+3. The source table knows the block and skips it.
+4. The view runs all the same. Its target does not remember earlier blocks and adds the batch once more.
 
 ## Quests
 

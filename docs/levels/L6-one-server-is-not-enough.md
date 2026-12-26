@@ -1,8 +1,8 @@
 # L6 · One Server Is Not Enough
 
-> 📖 Read first, in the ClickHouse docs: [Data replication](https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replication)
-> 🎯 Quests: L6-1 🟢 · L6-2 🔵 · L6-3 💀 · L6-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Data replication](https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replication)<br>
+> 🎯 Quests: [L6-1](../quests/L6-1.md) 🟢 · [L6-2](../quests/L6-2.md) 🔵 · [L6-3](../quests/L6-3.md) 💀 · [L6-4](../quests/L6-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -34,6 +34,13 @@ Copying rows is the job of the **table engine**. Every MergeTree engine has a re
 
 Both can use macros, values that each server fills in for itself: `{shard}` and `{replica}`. Ask a server for its own with `SELECT * FROM system.macros`.
 
+![Two tables made with ON CLUSTER. With MergeTree, server 2 has an empty table of its own; with ReplicatedMergeTree, it fetches the rows of server 1.](../figures/l6-on-cluster.svg)
+
+1. Rows are inserted on server 1.
+2. Server 2 has a table with the same name, and nothing connects the two.
+3. The same INSERT, into a replicated table.
+4. Server 2 has the same path in Keeper, so it is a copy and fetches the new part.
+
 There is no leader for writes. You can INSERT on any copy, and the others fetch the new part from it.
 
 ### 2. Keeper is the memory they share
@@ -47,6 +54,14 @@ Keeper has to agree with itself, so it works only while a **majority** of its me
 In L2, OK meant "on disk". On a cluster the question is: on *whose* disk? Replication is **asynchronous**: the server answers as soon as it has the rows itself, and the others fetch them a moment later. Usually that moment is milliseconds. If the link between the servers is slow and the server dies in that moment, the batch is gone, although the loader heard OK.
 
 `insert_quorum` makes the INSERT wait until so many copies have it. Think about both ends: with too few copies, one lost disk is enough. With too many, one server that is down stops every INSERT.
+
+![A timeline of a disk that is lost after an OK. With one copy the batch is gone; with a quorum of two, server 2 has it.](../figures/l6-quorum.svg)
+
+1. The loader sends batch 7 to server 1.
+2. Server 1 has it on its disk and says OK. The others fetch it a moment later.
+3. The disk is lost before that moment. Nobody else has the batch.
+4. The same batch with `insert_quorum = 2`.
+5. The OK comes when server 2 has it as well. After that, one disk may go.
 
 ### 4. A new machine with an old name
 

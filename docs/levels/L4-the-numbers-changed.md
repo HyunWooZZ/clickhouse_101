@@ -1,8 +1,8 @@
 # L4 · The Numbers Changed
 
-> 📖 Read first, in the ClickHouse docs: [ReplacingMergeTree](https://clickhouse.com/docs/concepts/features/operations/update/replacing-merge-tree)
-> 🎯 Quests: L4-1 🟢 · L4-2 🔵 · L4-3 💀 · L4-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [ReplacingMergeTree](https://clickhouse.com/docs/concepts/features/operations/update/replacing-merge-tree)<br>
+> 🎯 Quests: [L4-1](../quests/L4-1.md) 🟢 · [L4-2](../quests/L4-2.md) 🔵 · [L4-3](../quests/L4-3.md) 💀 · [L4-4](../quests/L4-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -22,6 +22,13 @@ When two rows with the same key meet, one stays. Without more information, it is
 
 They do not. A queue is retried, a phone was offline, a file is loaded again. So the engine takes a **version column**, and the row with the highest version stays, whenever it arrived.
 
+![A timeline of an order whose payment is sent again after the refund. Without a version the payment stays after the merge; with one the refund stays.](../figures/l4-version.svg)
+
+1. Order 7 was refunded at 12:05.
+2. A queue sends the payment of 12:00 a second time. It arrives last.
+3. Without a version, the row that arrived last stays. The order is paid again.
+4. With `updated_at` as version, the newest change stays, whenever it arrived.
+
 ### 3. Reading before the merge
 
 Merges run when ClickHouse decides, and nothing promises that two versions meet today. A query that has to be right must not depend on it:
@@ -34,6 +41,11 @@ Both cost more than a plain read. Mind the order: first find the newest version 
 ### 4. Rows that never meet
 
 Partitions are separate sets of parts, and **merges never cross them**. Two versions of a row in two partitions stay forever, both of them. `FINAL` still picks the right one when it reads, so queries look fine, and the old row stays on disk.
+
+![Two versions of an order. In one partition a merge leaves the newer one; in two partitions by month both stay for ever.](../figures/l4-partitions.svg)
+
+1. Both versions are in one partition. A merge brings them together and drops the old one.
+2. The payment was in October, the refund in November. No merge ever sees both, so the old row stays.
 
 ## Quests
 

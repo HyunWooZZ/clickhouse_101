@@ -1,8 +1,8 @@
 # L14 · Who May See What
 
-> 📖 Read first, in the ClickHouse docs: [Access control and account management](https://clickhouse.com/docs/concepts/features/security/access-rights)
-> 🎯 Quests: L14-1 🟢 · L14-2 🔵 · L14-3 💀 · L14-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Access control and account management](https://clickhouse.com/docs/concepts/features/security/access-rights)<br>
+> 🎯 Quests: [L14-1](../quests/L14-1.md) 🟢 · [L14-2](../quests/L14-2.md) 🔵 · [L14-3](../quests/L14-3.md) 💀 · [L14-4](../quests/L14-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -63,6 +63,13 @@ ALTER TABLE db.some_view MODIFY SQL SECURITY DEFINER DEFINER = some_account
 
 Then a reader needs a right on the view only. That is a door you build on purpose: the row policies of the tables behind it are those of the definer.
 
+![An analyst reads a view in two cases. As invoker the analyst also needs the table and is refused; with a definer the view reads the table with the owner's rights.](../figures/l14-view.svg)
+
+1. The analyst may read the view.
+2. The view runs with the analyst's own rights, and those do not include the table.
+3. The same right on a view with a definer.
+4. The view reads the table as its owner. The analyst gets what the view shows, and nothing else.
+
 A materialized view runs with every INSERT into its source table. If it has no definer, whoever inserts needs the right to **read** the columns that the view uses. If it has one, the definer needs the right to read the source and to insert into the target, for as long as the view lives.
 
 ### 5. A password is checked at the door
@@ -75,6 +82,11 @@ ALTER USER x RESET AUTHENTICATION METHODS TO NEW        -- only the newest works
 ```
 
 What happens after the door is another question. The programs that share a password do not learn a new one at the same moment, and a connection that is open is already past the door.
+
+![A timeline of two password changes. If the old one ends when the new one begins, the loader is locked out for a while; if both work for a while, it is not.](../figures/l14-rotate.svg)
+
+1. The old password ends at once. The loader learns the new one a little later, and is refused until then.
+2. Both passwords work for a while. The loader changes over in that time and does not notice anything.
 
 ### 6. The log knows who read what
 

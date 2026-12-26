@@ -1,8 +1,8 @@
 # L9 · The Pager
 
-> 📖 Read first, in the ClickHouse docs: [Monitoring](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/monitoring/monitoring)
-> 🎯 Quests: L9-1 🟢 · L9-2 🔵 · L9-3 💀 · L9-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Monitoring](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/monitoring/monitoring)<br>
+> 🎯 Quests: [L9-1](../quests/L9-1.md) 🟢 · [L9-2](../quests/L9-2.md) 🔵 · [L9-3](../quests/L9-3.md) 💀 · [L9-4](../quests/L9-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -58,6 +58,12 @@ Names mislead. An INSERT that cannot finish has not failed: it waits, tries agai
 
 And a dead server says nothing at all. A rule on one of its metrics has no result then, which looks exactly like "all is well".
 
+![A timeline of a crash and two rules. A rule on one of the server's metrics has no result before and after; a rule on up fires.](../figures/l9-silence.svg)
+
+1. Server 2 crashes. It sends no more numbers.
+2. A rule on one of its metrics has nothing to compare. No result looks the same as before.
+3. Prometheus itself notes that the server did not answer: `up` is 0.
+
 ### 4. A page has to be worth it
 
 Whoever is woken up should be able to do something, now. If the trouble goes away by itself, or can wait until morning, it is not a page. Pages for nothing are not harmless: after a few of them, people sleep through the real one.
@@ -67,6 +73,13 @@ Whoever is woken up should be able to do something, now. If the trouble goes awa
 A number that goes up and down can be compared with a limit. A **counter** cannot: `> 0` is true forever after the first time. Ask how fast it grows, with `rate(...[10s])` or `increase(...[10s])`.
 
 Most noise is short, and most incidents are not. Waiting tells them apart, with `for`, or with a window in the query such as `min_over_time(...[5s])`. But every second you wait is added to every real incident. How long is the longest harmless case, and how long may the page take?
+
+![A timeline of a short peak and a real incident. Without a waiting time both wake somebody; with one, only the incident does, a few seconds later.](../figures/l9-for.svg)
+
+1. A merge moves the number for a moment.
+2. An incident begins, and the number stays too high.
+3. Without `for`, the short peak has woken somebody already.
+4. With `for: 5s`, the peak was over while the alert was pending. The incident fires, five seconds later.
 
 ## Quests
 

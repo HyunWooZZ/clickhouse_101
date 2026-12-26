@@ -1,8 +1,8 @@
 # L11 · The Query That Ate the Server
 
-> 📖 Read first, in the ClickHouse docs: [Memory overcommit](https://clickhouse.com/docs/concepts/features/configuration/settings/memory-overcommit)
-> 🎯 Quests: L11-1 🟢 · L11-2 🔵 · L11-3 💀 · L11-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Memory overcommit](https://clickhouse.com/docs/concepts/features/configuration/settings/memory-overcommit)<br>
+> 🎯 Quests: [L11-1](../quests/L11-1.md) 🟢 · [L11-2](../quests/L11-2.md) 🔵 · [L11-3](../quests/L11-3.md) 💀 · [L11-4](../quests/L11-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -49,6 +49,12 @@ A refusal names the limit that was reached, and that is the first thing to read:
 | `(total) memory limit exceeded` | `max_server_memory_usage` | Everything on the server: queries, INSERTs, merges, caches |
 
 The first limit stops the query that reached it. The other two are different: when many queries fill a server together, somebody has to go so that the others can go on. ClickHouse compares what each query has taken, and stops the **largest** one. The message then says `Query was selected to stop by OvercommitTracker`. If that does not free enough in time, the query that asked for more is refused as well, however small it is. An INSERT is a query like any other, and nobody asks whether it was more important.
+
+![A timeline of a report, a dashboard, and an INSERT on one server. When the memory is full, the report is stopped because it is the largest.](../figures/l11-overcommit.svg)
+
+1. A report takes more and more memory.
+2. An INSERT asks for a little, and the server is full.
+3. The report has taken the most, so it is the one that is stopped. The others go on.
 
 ### 4. A limit is for a query, a user, or everybody
 

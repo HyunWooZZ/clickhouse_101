@@ -185,6 +185,5 @@
 - **돌려 본 곳:** 17개 레벨 모두 GitHub Actions(x86-64, Linux)에서 정답과 오답이 예상대로 갈렸다(2026-12-26, 변형 약 200개). 8 GB Apple Silicon Mac에서는 L1~L7과 L9를 직접 돌려 봤고, 그 위의 Linux(arm64) 컨테이너에서는 L1~L5를 돌려 봤다. **L8과 L10~L17은 Mac에서 끝까지 검증하지 않았다.** 특히 L15의 MySQL과 L16의 Kafka는 macOS에서 띄워 본 적이 없다. Codespaces(dev container)에서는 아무 레벨도 돌려 보지 않았다.
 - **거짓 OK의 원인:** 알려진 버그다([#136103](https://github.com/ClickHouse/ClickHouse/issues/136103)). 과반 표시가 지워진 것을 성공으로 읽어서, 중복으로 걸러진 재시도가 OK를 받는다. 수정([#141536](https://github.com/ClickHouse/ClickHouse/pull/141536))은 2026-12-16에 개발판에 들어갔고, 26.8로 옮겨졌다는 표시는 찾지 못했다. 버전을 올리면 L6 가이드를 다시 재고, 이 버그로 밤을 만드는 L12의 보스전도 바꿔야 한다. L6은 이 순간을 피해서 장애를 내고, 가이드에서만 설명한다.
 - **Kubernetes:** 17개 레벨에 넣지 않았다. ClickHouse 공식 operator와 Altinity operator는 이름과 CRD만 확인했고 써 보지 않았다.
-- **문서 사이트:** 아직 없다. `quest show`는 저장소의 `docs/`를 가리키고, 공개한 뒤 `internal/quest/brief.go`의 `guideSite`를 채우면 웹 주소로 바뀐다. 공개용 워크플로(`docs.yml`)도 그때 옮긴다.
 - **영어 설계 문서:** 한국어판만 있다.
 - **참고 구현의 위치:** Kafka Quest처럼 `solutions` 브랜치에만 있고 `main`은 그 폴더를 무시한다. 정답까지 바꾸는 PR은 `solutions-pr/<브랜치>`에 정답을 올리고, 합쳐질 때 워크플로가 `solutions`로 옮긴다.

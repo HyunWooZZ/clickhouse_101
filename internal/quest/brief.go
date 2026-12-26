@@ -22,8 +22,8 @@ import (
 // `quest check` plays and grades.
 
 // guideSite is where docs/ is published, ending in a slash (mkdocs.yml,
-// site_url). While it is empty, quest show points at the files in docs/.
-const guideSite = ""
+// site_url). If it is empty, quest show points at the files in docs/.
+const guideSite = "https://hyunwoozz.github.io/clickhouse_101/"
 
 // Icons mark quest types in `quest status` and `quest show`.
 var Icons = map[string]string{"tutorial": "🟢", "mission": "🔵", "boss": "💀", "quiz": "🧠", "exploration": "🗺️"}

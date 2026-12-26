@@ -1,8 +1,8 @@
 # L12 · Stuck
 
-> 📖 Read first, in the ClickHouse docs: [Mutations](https://clickhouse.com/docs/reference/statements/alter#mutations)
-> 🎯 Quests: L12-1 🟢 · L12-2 🔵 · L12-3 💀 · L12-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Mutations](https://clickhouse.com/docs/reference/statements/alter#mutations)<br>
+> 🎯 Quests: [L12-1](../quests/L12-1.md) 🟢 · [L12-2](../quests/L12-2.md) 🔵 · [L12-3](../quests/L12-3.md) 💀 · [L12-4](../quests/L12-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -30,6 +30,12 @@ A mutation touches the parts that are there when it starts. Parts that come late
 
 Mutations of a table run in the order in which they came. If the first one cannot finish a part, no later one gets to that part. We tried what else has to wait behind a stuck `UPDATE`:
 
+![A timeline of an UPDATE that fails again and again. A DELETE behind it waits for ever, while INSERT and SELECT work.](../figures/l12-line.svg)
+
+1. The UPDATE got its OK when it was put on the list. In the background it fails, and is tried again with longer and longer pauses.
+2. The DELETE got its OK, too. It waits behind the first one.
+3. Everything that people look at goes on working.
+
 | Waits | Goes on |
 |---|---|
 | `ALTER TABLE ... DELETE` and `UPDATE` | `INSERT` and `SELECT` |
@@ -54,6 +60,11 @@ A mutation finds a bad value when it gets there. A `SELECT` with the same expres
 ### 4. A replica that Keeper forgot
 
 A replicated table is **read-only** when its server cannot use the table's record in Keeper. It still answers a `SELECT`, with what it has. There are two very different reasons:
+
+![Two read-only replicas. One waits for Keeper to come back; the other one is missing in Keeper's records and stays read-only.](../figures/l12-forgotten.svg)
+
+1. Keeper has no majority. When it has one again, the replica goes on by itself.
+2. Keeper works, and has no record of this replica. Waiting does not help.
 
 | Reason | How it looks in `system.replicas` | What heals it |
 |---|---|---|
