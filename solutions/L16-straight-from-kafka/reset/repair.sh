@@ -6,8 +6,9 @@ q() { quest sql -q "$1"; }
 # Kafka moves a group's offsets only while nobody reads as that group. And the group
 # learns that ClickHouse is gone only when the session times out.
 q "DROP TABLE studio.events_mv SYNC; DROP TABLE studio.events_queue SYNC"
-until kafka-consumer-groups.sh --bootstrap-server "$KAFKA" --group clickhouse --topic game.events \
-  --reset-offsets --to-earliest --execute 2>&1 | tee /dev/stderr | grep -q '^clickhouse '; do sleep 1; done
+# The tool ends with exit code 0 either way, so look at what it says.
+until out=$(kafka-consumer-groups.sh --bootstrap-server "$KAFKA" --group clickhouse --topic game.events \
+  --reset-offsets --to-earliest --execute 2>&1) && grep -q '^clickhouse ' <<<"$out"; do sleep 1; done
 
 q "
   CREATE TABLE studio.game_events_v3

@@ -29,6 +29,9 @@ SETTINGS
     -- Every block is a part in each table: once a second is often enough.
     kafka_flush_interval_ms = 1000;
 
+-- Reading would begin with the first view, and the first block would miss the second.
+SYSTEM STOP events_queue;
+
 -- Where events stay.
 CREATE TABLE game_events
 (
@@ -66,3 +69,5 @@ CREATE MATERIALIZED VIEW broken_mv TO broken_messages AS
 SELECT _raw_message AS raw, _error AS error
 FROM events_queue
 WHERE length(_error) > 0;
+
+SYSTEM START events_queue;
