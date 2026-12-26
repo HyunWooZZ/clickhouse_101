@@ -1,0 +1,106 @@
+id: L11
+act: 3
+title: The Query That Ate the Server
+book: "Docs: Memory overcommit, Settings profiles, Quotas"
+guide: docs/levels/L11-the-query-that-ate-the-server.md
+notes: NOTES.md
+
+sla: |
+  Our promise to everybody who shares the server:
+  - Events are stored all day, whatever anybody else asks.
+  - Every wall in the studio shows its numbers all day.
+  - An analyst gets every report. It may take a while when all want one at once.
+
+quests:
+  - id: L11-1
+    type: tutorial
+    title: Where the memory goes
+    points: 10
+    goal: |
+      Count ten million groups, count them again with the disk from early on, and compare the
+      memory. Then give somebody a limit, and see how a refusal looks. The commands are in the guide.
+    read: ["1. A query remembers what it cannot give away yet", "2. What does not fit may go to disk"]
+    predict: ["L11-1 Prediction"]
+    answer: ["L11-1 Observation"]
+
+  - id: L11-2
+    type: mission
+    title: Two reports on a diet
+    points: 30
+    goal: |
+      The administrator gave every analyst's query 250 MB, and nobody may raise that. Two reports
+      no longer run. Rewrite them, so that they fit and still say exactly the same.
+    read: ["1. A query remembers what it cannot give away yet", "2. What does not fit may go to disk"]
+    steps:
+      - {id: a, title: "Count the players of a day without holding all of them", slos: [wrong_days]}
+      - {id: b, title: "Find three purchases without collecting them all", slos: [wrong_top_purchases]}
+    predict: ["L11-2 Prediction"]
+    run:
+      kind: budget
+      timeout: 120s
+      queries:
+        - file: levels/L11-the-query-that-ate-the-server/daily-players.sql
+          sli: wrong_days
+          truth: |
+            SELECT toDate(event_time) AS day, uniqExact(player_id) FROM lab.season_events GROUP BY day
+            SETTINGS optimize_aggregation_in_order = 1
+        - file: levels/L11-the-query-that-ate-the-server/top-purchases.sql
+          sli: wrong_top_purchases
+          truth: |
+            SELECT country, amount, event_id, email FROM lab.season_events INNER JOIN lab.season_players USING (player_id)
+            WHERE event_type = 'purchase' ORDER BY country, amount DESC LIMIT 3 BY country
+    slos:
+      - sli: wrong_days
+        op: "<="
+        target: 0
+        unit: days
+        why: Finance pays by this number. Almost right is wrong, and so is no answer.
+      - sli: wrong_top_purchases
+        op: "<="
+        target: 0
+        unit: rows
+        why: The fraud team looks at each of them by hand.
+
+  - id: L11-3
+    type: boss
+    title: Everybody wants a report
+    points: 50
+    goal: |
+      Monday, noon. Sixteen analysts run the same report at once, and the server has 2 GB for
+      everybody. With the limits we inherited, INSERTs are refused although no analyst broke a rule.
+      Write limits.sql, so that events are stored, the walls stay alive, and all reports still come.
+    read: ["3. A full server stops its largest query", "4. A limit is for a query, a user, or everybody"]
+    predict: ["L11-3 Prediction"]
+    answer: ["L11-3 Retrospective"]
+    run:
+      kind: rushhour
+      files: {limits: levels/L11-the-query-that-ate-the-server/limits.sql}
+      timeout: 600s
+    slos:
+      - sli: refused_inserts
+        op: "<="
+        target: 0
+        unit: INSERTs
+        why: A refused batch has to be sent again, and tonight nobody is there to look at the loader.
+      - sli: refused_dashboards
+        op: "<="
+        target: 0
+        unit: queries
+        why: A wall that goes dark for a second calls three people to the on-call engineer's desk.
+      - sli: stopped_reports
+        op: "<="
+        target: 0
+        unit: reports
+        why: A report that is stopped halfway has cost as much as half a report, and gave nobody anything.
+      - sli: finished_reports
+        op: ">="
+        target: 25
+        unit: reports
+        why: Limits that nobody can work with are switched off by Friday.
+
+  - id: L11-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L11-4 Quiz 1", "L11-4 Quiz 2", "L11-4 Quiz 3"]
