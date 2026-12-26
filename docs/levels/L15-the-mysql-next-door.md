@@ -1,8 +1,8 @@
 # L15 · The MySQL Next Door
 
-> 📖 Read first, in the ClickHouse docs: [MySQL table engine](https://clickhouse.com/docs/reference/engines/table-engines/integrations/mysql)
-> 🎯 Quests: L15-1 🟢 · L15-2 🔵 · L15-3 💀 · L15-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [MySQL table engine](https://clickhouse.com/docs/reference/engines/table-engines/integrations/mysql)<br>
+> 🎯 Quests: [L15-1](../quests/L15-1.md) 🟢 · [L15-2](../quests/L15-2.md) 🔵 · [L15-3](../quests/L15-3.md) 💀 · [L15-4](../quests/L15-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -69,6 +69,14 @@ MySQL sets `updated_at` when an order changes. So a sync can ask for what is new
 
 `updated_at` says when a statement ran, on the clock of the machine where it ran. It does not say when others could see the change.
 
+![A timeline of two orders and a sync. Order 7 is changed first and committed last, so a sync in between moves its watermark past it.](../figures/l15-late-commit.svg)
+
+1. Order 7 is changed at 12:00:05, in a transaction that goes on.
+2. Order 8 is changed at 12:00:10 and is visible at once.
+3. A sync reads. The newest row that it sees is from 12:00:10.
+4. The transaction commits. Order 7 is visible now, with its old time.
+5. The next sync asks for what is newer than 12:00:10. Order 7 is not.
+
 And whose clock? The shop's. In this level, quest plays the shop's night in fast motion, so `now()` in ClickHouse has nothing to do with it. Between two real servers the difference is smaller, and not zero.
 
 ### 4. Copying twice is fine
@@ -82,6 +90,12 @@ Until a merge, all versions are in the table. A reader who does not say `FINAL` 
 ### 5. A deleted row does not tell anybody
 
 A sync asks for rows that have changed. A row that was deleted is not among them, because it is not there. Its copy stays in ClickHouse, looks healthy, and counts.
+
+![A timeline of a deleted order. The sync asks for changed rows and gets none, so the copy in ClickHouse still has the order.](../figures/l15-deleted.svg)
+
+1. The shop deletes order 8.
+2. The sync asks what has changed. A row that is gone cannot answer.
+3. ClickHouse still has both orders, and counts both.
 
 Somebody has to notice that it is gone: you, by comparing which IDs exist on both sides, the shop, by writing down what it deletes, or a program that reads MySQL's own log of changes.
 

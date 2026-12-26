@@ -1,8 +1,8 @@
 # L1 · First Table
 
-> 📖 Read first, in the ClickHouse docs: [Table parts](https://clickhouse.com/docs/concepts/core-concepts/parts)
-> 🎯 Quests: L1-1 🟢 · L1-2 🔵 · L1-3 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Table parts](https://clickhouse.com/docs/concepts/core-concepts/parts)<br>
+> 🎯 Quests: [L1-1](../quests/L1-1.md) 🟢 · [L1-2](../quests/L1-2.md) 🔵 · [L1-3](../quests/L1-3.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -15,6 +15,12 @@ Your first day at Partition Studio. The game's events used to land in log files,
 A row store keeps the fields of a row together. ClickHouse keeps the values of a **column** together, each column in a file of its own. A query reads only the columns it names, and neighbors that resemble each other compress well.
 
 The price: fetching one complete row means looking into every column.
+
+![The same three rows stored in two ways. To add up the amounts, a row store reads all values; a column store reads only the file with the amounts.](../figures/l1-columns.svg)
+
+1. The rows are together. Whoever wants the amounts reads the times and players as well.
+2. The amounts are in a file of their own, and only that one is read.
+3. The other columns stay on the disk.
 
 ### 2. Parts
 

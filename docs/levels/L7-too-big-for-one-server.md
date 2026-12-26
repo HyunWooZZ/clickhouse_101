@@ -1,8 +1,8 @@
 # L7 · Too Big for One Server
 
-> 📖 Read first, in the ClickHouse docs: [Table shards and replicas](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/shards)
-> 🎯 Quests: L7-1 🟢 · L7-2 🔵 · L7-3 💀 · L7-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Table shards and replicas](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/shards)<br>
+> 🎯 Quests: [L7-1](../quests/L7-1.md) 🟢 · [L7-2](../quests/L7-2.md) 🔵 · [L7-3](../quests/L7-3.md) 💀 · [L7-4](../quests/L7-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -19,6 +19,11 @@ The same three servers as in L6, under another cluster name: `ON CLUSTER shards`
 A replica protects you from losing a server. A **shard** makes room: with three shards, each server stores a third of the rows and does a third of the work.
 
 It also makes everything harder. A query needs all shards to be right, joins may need rows from two servers, and three servers fail three times as often as one. So shard when one server with the right sorting key (L3) and the right types is really not enough, and not before.
+
+![Three replicas hold all rows each; three shards hold a third each, so a missing server is a missing third.](../figures/l7-shards.svg)
+
+1. Every replica has everything. One may be away.
+2. Every shard has its own part. If one is away, nobody else has its rows.
 
 ### 2. A table that holds nothing
 
@@ -51,6 +56,13 @@ A distributed query is sent to every shard as text. Each shard runs all of it, t
 
 So `player_id IN (SELECT player_id FROM game_events_local ...)` compares the logins on a server with the purchases on the same server. If a player's rows are spread, most pairs are never found. **There is no error.** The number is just too small.
 
+![The login and the purchase of the player Fox on two servers, where neither finds the pair, and on one server, where it is found.](../figures/l7-subquery.svg)
+
+1. Server 1 has the login and looks for a purchase among its own rows.
+2. Server 2 has the purchase and looks for a login among its own. Neither finds the pair, and neither says so.
+3. Both rows are on server 1, and it finds the pair.
+4. Server 2 has nothing of Fox and misses nothing.
+
 Two ways out:
 
 - Choose a key that puts the rows of a pair on the same server. Then the local subquery is right, and nothing has to travel.
@@ -61,6 +73,13 @@ With the distributed table inside and without `GLOBAL`, ClickHouse refuses the q
 ### 5. What does OK mean here?
 
 By default, an INSERT into a distributed table is done in the **background**. The server that takes it stores its own part, puts the parts for the others into a queue on its disk, and says OK. The others get their rows a moment later, or when they are up again. Until then a query does not see them.
+
+![A timeline of an INSERT into a distributed table. The OK comes while server 2's rows are still in a queue, and a query meanwhile misses them.](../figures/l7-queue.svg)
+
+1. Server 1 takes the INSERT, stores its own rows, and puts the others into a queue.
+2. It says OK.
+3. A query asks all servers. Server 2 does not have its rows yet, so the number is too small.
+4. The queue is sent. From now on every query sees them.
 
 With [`distributed_foreground_insert`](https://clickhouse.com/docs/reference/settings/session-settings/distributed#distributed_foreground_insert), OK means that every shard has stored its rows. The price: if one shard is down, the INSERT fails.
 

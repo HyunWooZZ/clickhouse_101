@@ -25,9 +25,15 @@ theme:
         icon: material/weather-sunny
         name: Switch to light mode
 
+extra_css: [assets/pictures.css]
+extra_javascript: [assets/pictures.js]
+
+hooks: [docs/hooks.py]
+
 # The drawing code lives next to the pictures it makes.
 exclude_docs: |
   *.go
+  *.py
 
 # With --strict, a page missing from nav or a link to a missing heading fails.
 validation:

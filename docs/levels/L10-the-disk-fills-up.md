@@ -1,8 +1,8 @@
 # L10 · The Disk Fills Up
 
-> 📖 Read first, in the ClickHouse docs: [Compression in ClickHouse](https://clickhouse.com/docs/guides/clickhouse/data-modelling/compression/compression-in-clickhouse)
-> 🎯 Quests: L10-1 🟢 · L10-2 🔵 · L10-3 💀 · L10-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [Compression in ClickHouse](https://clickhouse.com/docs/guides/clickhouse/data-modelling/compression/compression-in-clickhouse)<br>
+> 🎯 Quests: [L10-1](../quests/L10-1.md) 🟢 · [L10-2](../quests/L10-2.md) 🔵 · [L10-3](../quests/L10-3.md) 💀 · [L10-4](../quests/L10-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -36,6 +36,12 @@ What a table says and what the disk says are two different things. Files stay fo
 
 So when a disk is full, ask the tables (`system.parts`), and then ask the disk (`system.disks`, `du`). The difference is what you have to find.
 
+![A timeline of a table and a snapshot of it. After the table is dropped, the snapshot still holds the files and the space does not come back.](../figures/l10-snapshot.svg)
+
+1. `FREEZE` makes hard links. The files are on the disk once, and have two names.
+2. The table is dropped and gives up its name for them.
+3. The snapshot still has the other name. The space does not come back.
+
 ### 3. A TTL is a promise to delete
 
 `TTL event_time + INTERVAL 30 DAY` deletes rows. There is no question, no backup, and no log that anybody reads. Read it as a DELETE statement, and review it as one: which rows does it match that you did not think of?
@@ -47,6 +53,11 @@ It works during merges, and ClickHouse starts a merge for it every 4 hours at mo
 ### 4. A full disk cannot tidy itself up
 
 Merging, mutating, and copying all write a new part *before* the old one goes. With no space left, each of them is refused, and a `DELETE` just waits in the list of mutations. You need a first piece of room that costs nothing to make. Know which one it is before you need it.
+
+![A disk with room for a new part beside the old ones, and a full disk where a merge is refused.](../figures/l10-full-disk.svg)
+
+1. The new part is written first. The old ones go afterwards.
+2. On a full disk there is no room for the new part, so the old ones stay, too.
 
 ## Quests
 

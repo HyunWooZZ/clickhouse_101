@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 280" width="800" height="280" role="img" aria-label="Merges never cross partitions: two versions of an order in two months are never brought together">
+<title>Merges never cross partitions: two versions of an order in two months are never brought together</title>
+<style>
+.card{fill:#fff;stroke:#d0d7de}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;font-size:14px;fill:#1f2328}
+.head{font-size:15px;font-weight:700}.name{font-weight:600}.small{font-size:12px;fill:#59636e}
+.num{font-size:13px;font-weight:700;fill:#fff}
+.lane{stroke:#d0d7de;stroke-width:2}
+rect.blue{fill:#d6e6ff;stroke:#2f6fd8}rect.orange{fill:#ffe3c7;stroke:#c2620c}rect.green{fill:#cdeed5;stroke:#23833f}
+rect.red{fill:#ffd7d5;stroke:#c9302c}rect.gray{fill:#eceff2;stroke:#8b949e}
+rect.span{stroke:none;opacity:.55}
+.mark{stroke:none}circle.blue{fill:#2f6fd8}circle.orange{fill:#b85a08}circle.green{fill:#23833f}circle.red{fill:#c9302c}circle.gray{fill:#59636e}
+.line{fill:none;stroke-width:2}
+path.blue{stroke:#2f6fd8}path.orange{stroke:#b85a08}path.green{stroke:#23833f}path.red{stroke:#c9302c}path.gray{stroke:#59636e}
+.tip-blue{fill:#2f6fd8}.tip-orange{fill:#b85a08}.tip-green{fill:#23833f}.tip-red{fill:#c9302c}.tip-gray{fill:#59636e}
+.cross{fill:none;stroke:#c9302c;stroke-width:4;stroke-linecap:round}.thin{stroke-width:3}
+@media (prefers-color-scheme:dark){
+.card{fill:#1b2028;stroke:#3d444d}
+text{fill:#e6edf3}.small{fill:#a5aeb8}.num{fill:#fff}
+.lane{stroke:#3d444d}
+rect.blue{fill:#1c3a66;stroke:#6ea8ff}rect.orange{fill:#5a3413;stroke:#f0a35e}rect.green{fill:#1a4a2a;stroke:#5ccb7b}
+rect.red{fill:#642422;stroke:#ff8a84}rect.gray{fill:#30363d;stroke:#8b949e}
+path.blue{stroke:#6ea8ff}path.orange{stroke:#f0a35e}path.green{stroke:#5ccb7b}path.red{stroke:#ff8a84}path.gray{stroke:#a5aeb8}
+.tip-blue{fill:#6ea8ff}.tip-orange{fill:#f0a35e}.tip-green{fill:#5ccb7b}.tip-red{fill:#ff8a84}.tip-gray{fill:#a5aeb8}
+.cross{stroke:#ff8a84}
+}
+</style>
+<defs>
+<marker id="l4-partitions-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip-blue" d="M0 0L10 5L0 10z"/></marker>
+<marker id="l4-partitions-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip-orange" d="M0 0L10 5L0 10z"/></marker>
+<marker id="l4-partitions-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip-green" d="M0 0L10 5L0 10z"/></marker>
+<marker id="l4-partitions-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip-red" d="M0 0L10 5L0 10z"/></marker>
+<marker id="l4-partitions-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip-gray" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+<rect class="card" x="0.5" y="0.5" width="799" height="279" rx="8"/>
+<text class="head" x="16" y="36" text-anchor="start">One partition</text>
+<text class="name" x="16" y="85" text-anchor="start">all</text>
+<text class="head" x="16" y="134" text-anchor="start">A partition per month</text>
+<text class="name" x="16" y="183" text-anchor="start">October</text>
+<text class="name" x="16" y="243" text-anchor="start">November</text>
+<rect class="cell orange" x="150" y="67" width="66.9" height="26"/>
+<text class="label" x="183.4" y="85" text-anchor="middle">7: paid</text>
+<rect class="cell green" x="216.9" y="67" width="98.2" height="26"/>
+<text class="label" x="266" y="85" text-anchor="middle">7: refunded</text>
+<path class="line green" d="M326.4 80L427.2 80" marker-end="url(#l4-partitions-green)"/>
+<text class="small" x="376.8" y="72" text-anchor="middle">merge</text>
+<rect class="cell green" x="433.5" y="67" width="98.2" height="26"/>
+<text class="label" x="482.6" y="85" text-anchor="middle">7: refunded</text>
+<circle class="mark green" cx="565.8" cy="80" r="11"/><text class="num" x="565.8" y="84.5" text-anchor="middle">1</text>
+<text class="label" x="582.8" y="85" text-anchor="start">one row</text>
+<rect class="cell red" x="150" y="165" width="66.9" height="26"/>
+<text class="label" x="183.4" y="183" text-anchor="middle">7: paid</text>
+<path class="line gray" d="M326.4 178L427.2 178" marker-end="url(#l4-partitions-gray)"/>
+<text class="small" x="376.8" y="170" text-anchor="middle">merge</text>
+<rect class="cell red" x="433.5" y="165" width="66.9" height="26"/>
+<text class="label" x="466.9" y="183" text-anchor="middle">7: paid</text>
+<circle class="mark red" cx="565.8" cy="178" r="11"/><text class="num" x="565.8" y="182.5" text-anchor="middle">2</text>
+<text class="label" x="582.8" y="183" text-anchor="start">the old row stays</text>
+<rect class="cell green" x="150" y="225" width="98.2" height="26"/>
+<text class="label" x="199.1" y="243" text-anchor="middle">7: refunded</text>
+<path class="line gray" d="M326.4 238L427.2 238" marker-end="url(#l4-partitions-gray)"/>
+<text class="small" x="376.8" y="230" text-anchor="middle">merge</text>
+<rect class="cell green" x="433.5" y="225" width="98.2" height="26"/>
+<text class="label" x="482.6" y="243" text-anchor="middle">7: refunded</text>
+</svg>

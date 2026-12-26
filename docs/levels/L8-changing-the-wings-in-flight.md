@@ -1,8 +1,8 @@
 # L8 · Changing the Wings in Flight
 
-> 📖 Read first, in the ClickHouse docs: [ON CLUSTER](https://clickhouse.com/docs/reference/statements/distributed-ddl)
-> 🎯 Quests: L8-1 🟢 · L8-2 🔵 · L8-3 💀 · L8-4 🧠
-> ▶️ Work from `quest show`; it links back to the section each quest needs. New to SLOs? [How grading works](../slo.md)
+> 📖 Read first, in the ClickHouse docs: [ON CLUSTER](https://clickhouse.com/docs/reference/statements/distributed-ddl)<br>
+> 🎯 Quests: [L8-1](../quests/L8-1.md) 🟢 · [L8-2](../quests/L8-2.md) 🔵 · [L8-3](../quests/L8-3.md) 💀 · [L8-4](../quests/L8-4.md) 🧠<br>
+> ▶️ Every quest has a page (linked above) with its targets, steps, pictures, and commands; `quest show` prints the short version. New to SLOs? [How grading works](../slo.md)
 
 ## The story
 
@@ -21,6 +21,13 @@ In both runs quest makes the slow things slow on purpose, so that a mistake show
 `ON CLUSTER` writes the statement into a queue in Keeper. Every server reads the queue and runs the statement itself. Then the server you asked waits until all of them are done, for 180 seconds by default (`distributed_ddl_task_timeout`).
 
 If one is away, you get an error in the end, and the error is only about the **waiting**. The other servers have done it long ago, and the one that is away will do it when it comes back. Look before you decide anything: `system.distributed_ddl_queue` has a line for every statement and every server.
+
+![A timeline of a statement with ON CLUSTER while server 3 is away. Two servers run it at once, the waiting ends in an error, and server 3 runs it when it is back.](../figures/l8-note.svg)
+
+1. Your statement goes into the queue in Keeper.
+2. Servers 1 and 2 read it and run it.
+3. Server 3 is away. After 180 seconds the waiting ends in an error.
+4. Server 3 comes back, finds the note, and runs the statement.
 
 So a statement in a script should be one that may run twice: `ADD COLUMN IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`. Then "run it again" is always a safe answer. And the note does not wait for ever: a server that is away for longer than a week by default has missed it (`task_max_lifetime`).
 
@@ -57,11 +64,23 @@ A server that is back answers `SELECT 1` within a second or so. At that moment i
 
 So a rolling restart has two rules. One server at a time. And a server that has not caught up still counts as away.
 
+![A timeline of a restart. Server 1 answers but still fetches rows when server 2 is stopped, so only server 3 has all of them for a while.](../figures/l8-ready.svg)
+
+1. Server 1 is restarted.
+2. It answers `SELECT 1`, and still fetches what it has missed.
+3. Server 2 is stopped now. Only server 3 has all the rows.
+4. The queue of server 1 is empty. This was the moment to wait for.
+
 Its Keeper counts as well. Two of three have to be there, and if the one that leads the Keepers stops, the others need some seconds to elect a new one. Until then nobody can insert.
 
 ### 5. A new shard stays empty
 
 A distributed table is a rule: the remainder of the key divided by the number of shards. With a third shard the rule is another one from the next row on. Nobody moves the rows that are there. They stay on the first two servers, which are as full as before, and a player's old and new rows are now on different servers.
+
+![Two shards, and then three. The old rows stay on the first two servers, and Fox's new rows go to the third.](../figures/l8-new-shard.svg)
+
+1. The new shard takes a part of the new rows only. The old servers keep what they have.
+2. By the new rule, Fox belongs to server 3. The older rows are still on server 2.
 
 ClickHouse has [no automatic rebalancing](https://clickhouse.com/docs/guides/oss/deployment-and-scaling/scaling-clusters). Moving rows is your work, and it comes with a question that a single server never asks: a row that moves from one server to another is, for a moment, in both places or in neither. There is no transaction over two servers that hides it.
 
