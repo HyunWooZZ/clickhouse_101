@@ -1,0 +1,10 @@
+# One server holds the season, once the events are stored as what they are.
+shards: 1
+copies: 3
+why: >
+  No event may be lost with a disk, so there are two copies at least, and three let INSERTs go on
+  while a server is away. Then there is no server left for a second shard. We do not need one:
+  a season takes about half a disk, and one server takes far more than 20,000 events a second.
+bytes_per_event: 23       # 16 for the id, nearly 4 for the player, 3 for the other five
+disk_gb_per_server: 1035  # 23 bytes x 500 million x 90 days, and every copy is a whole one
+parts_per_hour: 3600      # 5,800 events a second are one batch a second

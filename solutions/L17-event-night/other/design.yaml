@@ -1,0 +1,6 @@
+shards: 1
+copies: 3
+why: The season fits on one disk, and the promise needs copies.
+bytes_per_event: 26
+disk_gb_per_server: 1170
+parts_per_hour: 28000 # a batch falls into four days: today, and three with late events

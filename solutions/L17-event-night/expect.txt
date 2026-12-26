@@ -1,0 +1,39 @@
+# variant  quest  expected
+# starter: the inherited design. Three shards without copies, and estimates that nobody checked.
+starter    L17-2  fail
+starter    L17-3  fail
+# thirds: three copies do not share the data.
+thirds     L17-2  fail
+# average: one batch a second is the average. The peak has two.
+average    L17-2  fail
+# days: partitions by day, and nobody thought of the events that come late.
+days       L17-2  fail
+# projection: right in L3. Here it takes the disk twice.
+projection L17-2  fail
+# twocopies: enough for the disk that breaks, and too few to go on without a server.
+twocopies  L17-2  pass
+twocopies  L17-3  fail
+# noquorum: server 1 said OK, and nobody else had the batch.
+noquorum   L17-3  fail
+# serverone: the runbook asks the server that is gone.
+serverone  L17-3  fail
+# waits: ON CLUSTER waits three minutes for it.
+waits      L17-3  fail
+# restore: the table that is dropped still has its place in Keeper.
+restore    L17-3  fail
+# recreate: an empty table makes the loader happy, and the wall wrong.
+recreate   L17-3  fail
+# alone: the new server makes a table of its own, because the path has a UUID in it.
+alone      L17-3  fail
+# doorfirst: the wall comes in while the copy is still under way.
+doorfirst  L17-3  fail
+# nopeople: the accounts were on the disk that is gone.
+nopeople   L17-3  fail
+# other: another right design, with other runbooks.
+other      L17-2  pass
+other      L17-3  pass
+# final: the reference solution, twice around.
+final      L17-2  pass
+final      L17-3  pass
+final      L17-2  pass
+final      L17-3  pass
