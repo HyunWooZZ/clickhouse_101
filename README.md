@@ -8,7 +8,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 - **Real failures, real server.** A ClickHouse 26.8 LTS process on your machine, killed with SIGKILL at the worst moment.
 - **Same game as [Kafka Quest](https://github.com/HyunWooZZ/kafka_101)**, same studio, next system.
 
-> 🚧 Under construction: **L1 to L16 are playable, except L11**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
+> 🚧 Under construction: **L1 to L16 are playable**, the rest is planned. The guides are in [`docs/`](docs/). In Korean: [level map](docs/ko/curriculum.md) and [design](docs/ko/design.md).
 
 | Level | You learn |
 |---|---|
@@ -22,6 +22,7 @@ You join **Partition Studio** as the on-call data engineer. Game servers emit ev
 | [L8 Changing the Wings in Flight](docs/levels/L8-changing-the-wings-in-flight.md) | DDL with a server away, rolling restarts, a third shard, all under traffic |
 | [L9 The Pager](docs/levels/L9-the-pager.md) | Metrics, Prometheus, alerts that are worth waking up for |
 | [L10 The Disk Fills Up](docs/levels/L10-the-disk-fills-up.md) | Codecs, TTLs, making room on a full disk |
+| [L11 The Query That Ate the Server](docs/levels/L11-the-query-that-ate-the-server.md) | Where memory goes, spilling, and limits that keep the others working |
 | [L12 Stuck](docs/levels/L12-stuck.md) | Mutations that never finish, a replica that Keeper forgot, rows waiting in `detached/` |
 | [L13 The Day After](docs/levels/L13-the-day-after.md) | Backups, their chain, and the way back when somebody drops the database |
 | [L14 Who May See What](docs/levels/L14-who-may-see-what.md) | Least privilege, row policies, views with a definer, rotating a password, auditing |

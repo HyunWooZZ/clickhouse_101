@@ -1,0 +1,34 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L11-1:
+  review: |
+    Both queries went to disk, and both gave the same answer. "As usual" means at half of what a query may take, and without a
+    limit that is half of the server: about 900 MiB. Told to begin at 100 MB, the same query took 106 MiB and was not slower. And
+    a limit without READONLY is only a proposal: the guest could have written another number behind SETTINGS.
+
+L11-2:
+  hints:
+    - "Look at the check's table: how much memory did each report take before it was refused, and did it write anything to disk? Then ask of each aggregate function: what does its state keep, and how many states are there?"
+    - "ClickHouse can put groups on disk, but never a part of one group. So many small groups are easier than a few huge ones, and a count of groups is exact: https://clickhouse.com/docs/reference/statements/select/group-by. For the second report, a limit can count per country: https://clickhouse.com/docs/reference/statements/select/limit-by"
+    - "Done when: report 1 groups by (day, player_id) in a subquery and counts its rows per day outside; report 2 filters event_type = 'purchase', sorts by country and amount, and ends with LIMIT 3 BY country."
+  review: |
+    30 groups of uniqExact are 30 sets of 300,000 players each, and none of them can go to disk. Ten million small groups can.
+    The second report carried ten million events with eight columns to the end, to show 18 of them. Decide early what you need.
+
+L11-3:
+  hints:
+    - "Read the refusals: which limit was reached, and whose query was stopped? Then add up what the server has to hold when all sixteen analysts are served at once. The check prints the largest query of each user."
+    - "A limit for a query says nothing about sixteen of them. A limit for all queries of a user together protects the loader. But who is stopped when the analysts reach it? Better that only a few begin (https://clickhouse.com/docs/concepts/features/configuration/settings/query-complexity), and best that the others wait for their turn (https://clickhouse.com/docs/concepts/features/configuration/server-config/workload-scheduling). And one analyst brings other numbers along: https://clickhouse.com/docs/concepts/features/configuration/settings/constraints-on-settings"
+    - "Done when: a settings profile for analyst, and for nobody else, lets only two reports run at once (a workload with max_concurrent_queries = 2, or max_concurrent_queries_for_user = 2), every setting in it is READONLY, and a report, which needs 240 MB, still fits into every memory limit you add."
+  review: |
+    ClickHouse protects itself: when the server is full, it stops the largest query. With small reports around it, that was the
+    loader. A limit for all analysts together saves the loader, and then the analysts stop one another. Let few begin, and nobody
+    is stopped halfway. In a queue nobody is even refused. And READONLY makes a rule of it.
+
+L11-4:
+  review: |
+    1. More threads: each of them keeps its own states until the end. Another limit: a query that may take more begins later to use the disk. Also another order of the table, so that a GROUP BY or a JOIN can go along with it, or another version.
+    2. At the message first: was it the query's limit, the user's, or the server's? For the last two, the query may only have been unlucky. Then at memory_usage in system.query_log, and at the query: most of them can be made smaller, and that lasts longer than a larger limit.
+    3. The memory limit (or a limit on how many run at once) protects it at noon. A quota counts over an hour or a day, so it stops a script that asks ten thousand times, or somebody who takes more than their share of the month.

@@ -113,6 +113,12 @@ nav:
           - "🔵 L10-2 · Half the disk, all the purchases": quests/L10-2.md
           - "💀 L10-3 · No space left": quests/L10-3.md
           - "🧠 L10-4 · Interview prep": quests/L10-4.md
+      - L11 The Query That Ate the Server:
+          - Guide: levels/L11-the-query-that-ate-the-server.md
+          - "🟢 L11-1 · Where the memory goes": quests/L11-1.md
+          - "🔵 L11-2 · Two reports on a diet": quests/L11-2.md
+          - "💀 L11-3 · Everybody wants a report": quests/L11-3.md
+          - "🧠 L11-4 · Interview prep": quests/L11-4.md
       - L12 Stuck:
           - Guide: levels/L12-stuck.md
           - "🟢 L12-1 · OK does not mean done": quests/L12-1.md
