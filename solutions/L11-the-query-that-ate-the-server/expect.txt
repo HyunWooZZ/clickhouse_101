@@ -1,0 +1,39 @@
+# variant  quest  expected
+# starter: the code learners receive. Both reports are refused, and sixteen times half a server is not half a server.
+starter    L11-2  fail
+starter    L11-3  fail
+# approx: uniq needs 22 MB, and every day is wrong by a few hundred players.
+approx     L11-2  fail
+# distinct: SELECT DISTINCT keeps the same players, and cannot put them on disk.
+distinct   L11-2  fail
+# raise: asks for more memory in the query. The administrator forbade that.
+raise      L11-2  fail
+# collect: filters first, and still collects every purchase with all its columns.
+collect    L11-2  fail
+# topk: the three most frequent purchases, which is not the same as the largest.
+topk       L11-2  fail
+# inorder, slices: other right ways.
+inorder    L11-2  pass
+slices     L11-2  pass
+# perquery: 300 MB a query, and sixteen of them.
+perquery   L11-3  fail
+# open: the right numbers without READONLY. One analyst raises the limit for all of them.
+open       L11-3  fail
+# everybody: the right numbers for everybody, so the loader is refused as well.
+everybody  L11-3  fail
+# tight: no analyst gets a report, not even alone.
+tight      L11-3  fail
+# quota: counts queries in an hour, and says nothing about noon.
+quota      L11-3  fail
+# spared: ClickHouse never chooses the loader, but the server is as full as before.
+spared     L11-3  fail
+# peruser: 500 MB for all analysts together. The loader is safe, and the analysts stop one another.
+peruser    L11-3  fail
+# twoatatime, net: other right ways. Who is third is refused at once, and asks again.
+twoatatime L11-3  pass
+net        L11-3  pass
+# final: the reference solution, twice around.
+final      L11-2  pass
+final      L11-3  pass
+final      L11-2  pass
+final      L11-3  pass

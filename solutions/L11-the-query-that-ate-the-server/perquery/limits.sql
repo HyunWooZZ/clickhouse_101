@@ -1,0 +1,1 @@
+CREATE SETTINGS PROFILE analysts SETTINGS max_memory_usage = 300000000 READONLY TO analyst;
