@@ -19,9 +19,14 @@ sql 1 "INSERT INTO studio.events3 SELECT * FROM studio.game_events WHERE event_t
   SETTINGS distributed_foreground_insert = 1"
 
 # The short part: nothing is open, copy what came in meanwhile, and switch.
+# If the copy fails, nothing has changed yet: the loader goes on with the old table.
+trap resume EXIT
 pause
 sql 1 "INSERT INTO studio.events3 SELECT * FROM studio.game_events WHERE event_time >= '2026-12-01'
   SETTINGS distributed_foreground_insert = 1"
+# From here on a failure may leave the servers with different tables. Then the
+# loader stays paused, until somebody has looked.
+trap - EXIT
 for n in 1 2; do sql "$n" "EXCHANGE TABLES studio.game_events AND studio.events3"; done
 resume
 sql 3 "RENAME TABLE studio.events3 TO studio.game_events"
