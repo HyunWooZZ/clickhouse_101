@@ -176,17 +176,17 @@ Report 2, the three largest purchases per country:
 
 **What we chose in L11-3:** a queue for two, a limit for each query, and `READONLY` on both. At worst that is 2 × 500 MB for the analysts, and the other half of the server stays free.
 
-What each file did in our runs, with 16 analysts on machines with 4 cores. Each was played 4 to 13 times, and the numbers are the smallest and the largest. They depend on the machine. The zeros do not. Reports that are stopped halfway are the price that nobody sees:
+What each file did in our runs, with 16 analysts on machines with 4 cores. Each was played at least 4 times, and the numbers are the smallest and the largest. They depend on the machine. The zeros do not. Reports that are stopped halfway are the price that nobody sees:
 
 | `limits.sql` | INSERTs refused | Dashboard refused | Reports stopped halfway |
 |---|---|---|---|
 | 1 GB a query (the starter) | 5 to 31 | 3 to 34 | 36 to 143 |
 | 300 MB a query, `READONLY` | 7 to 21 | 2 to 27 | 19 to 85 |
-| 300 MB a query, 500 MB for all analysts, without `READONLY` | 6 to 12 | 1 to 9 | 14 to 102 |
+| 300 MB a query, 500 MB for all analysts, without `READONLY` | 6 to 28 | 1 to 17 | 14 to 113 |
 | The same with `READONLY`, but `TO ALL` | All of them: the loader needs 460 MB | 0 | 163 to 475 |
-| A quota of 100 queries an hour | 3 to 8 | 3 to 16 | 82 to 91, and after 100 queries nobody gets a report |
-| The loader is never chosen (`memory_overcommit_ratio_denominator_for_user = 0`) | 2 to 6 | 2 to 33 | 75 to 259: the server is as full as before |
-| 500 MB for all analysts, `READONLY` | 0 | 0 | 145 to 268: they stop one another. On the slowest machines, only 1 of 25 reports was ever finished |
+| A quota of 100 queries an hour | 3 to 8 | 3 to 16 | 82 to 92, and after 100 queries nobody gets a report |
+| The loader is never chosen (`memory_overcommit_ratio_denominator_for_user = 0`) | 2 to 11 | 2 to 33 | 75 to 364: the server is as full as before |
+| 500 MB for all analysts, `READONLY` | 0 | 0 | 145 to 339: they stop one another. On the slowest machines, only 1 of 25 reports was ever finished |
 | `max_concurrent_queries_for_user = 2` | 0 | 0 | 0. Whoever comes third is refused at once, and asked again 105 to 258 times |
 | A workload with two at a time (our choice) | 0 | 0 | 0, and nobody has to ask twice |
 

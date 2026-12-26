@@ -79,6 +79,9 @@
 | 고정된 크기의 디스크 (L10) | 작은 디스크를 진짜로 만들려면 root가 필요하다. `keep_free_space_bytes`로 여유 공간을 숨길 수 있지만, 다른 프로그램이 파일을 쓰면 몇 초 만에 230 MB가 어긋났다 | quest가 0.1초마다 실제 여유 공간과 폴더 크기를 재서 이 값을 고치고 `SYSTEM RELOAD CONFIG`를 보낸다. 하드 링크는 한 번만 센다 |
 | 우연히 들어간 INSERT 하나 | 꽉 찬 디스크에서도 작은 INSERT가 가끔 들어간다. 처음에는 이것을 복구로 세어, 고치지 않은 런북이 0.4초 만에 복구한 것으로 나왔다 | 마지막 거절까지를 막힌 시간으로 세고, 4초 동안 거절이 없어야 복구로 본다 |
 | 느린 기계에서 길어진 재시작 | L9의 무해한 재시작은 보통 4초인데, 바쁜 실행기에서 10초가 걸려 옳은 알람(8초 뒤 호출)이 헛알람으로 세어졌다. 세 번의 실행 중 한 번이었다 | 재시작이 계획한 6초를 넘기면, 6초를 기다린 뒤의 호출은 헛알람으로 세지 않는다. 바로 울리는 규칙은 그대로 떨어진다 |
+| 작은 INSERT는 멈추지 않는다 (L11) | 서버가 가득 차도 124 MB짜리 INSERT는 거의 거절되지 않았다. 26.8은 가장 큰 쿼리를 멈춘다 | 적재에 Materialized View를 붙여 460 MB로 만들어 가장 큰 쿼리가 되게 했다 |
+| 돌려준 메모리 (L11) | 쿼리가 돌려준 메모리도 한동안 한도에 잡혀, 쿼리는 1.2 GiB인데 서버는 1.88 GiB로 보고 정답까지 거절됐다 | L11-3 동안만 `config.d`로 곧바로 돌려주게 한다. 늘 켜 두면 쿼리가 1.6~1.8배 느려져 공용 설정에는 넣지 않았다 |
+| 기계 속도에 달린 정답 (L11) | 사용자 한도만 건 풀이는 분석가끼리 서로 멈춰, 느린 실행기에서는 보고서 25건 중 1건만 끝났다 | "도중에 멈춘 보고서 0건"을 채점해 늘 떨어지게 했다 |
 | 운에 달린 거짓 OK (L12) | 같은 밤을 여러 번 돌리자 다시 보낸 배치가 어떤 때는 거짓 OK를 받고 어떤 때는 제대로 저장됐다. 쿼럼 실패가 기록되기 전에 재시도가 기다리고 있어야만 거짓 OK가 난다 | 남은 두 서버의 `STOP FETCHES`로 실패 판정을 미루고, `system.processes`의 `QuorumParts`로 재시도가 기다리는 것을 확인한 뒤 푼다. 고친 뒤 39번 모두 같았다 |
 | 실패한 쿼럼 파트가 남긴 틈 (L12) | `OPTIMIZE FINAL`이 `parts that are still not present`로 1분 넘게 거절되기도 했다 | 머지에 기대지 않는다. 옛 사본은 mutation이 파트를 다시 써서 생기게 한다 |
 | 백업 도중의 크래시 (L13) | 작은 백업은 0.1초면 끝나 중간에 죽일 수 없다 | `max_backup_bandwidth=2000`으로 늦추고 `data` 폴더가 생기면 SIGKILL을 보낸다. `.backup`이 없는지 확인한다 |
@@ -126,6 +129,10 @@
 | 가득 찬 디스크 | INSERT, 머지, mutation, `TRUNCATE`는 거절되거나 끝나지 않는다. `DROP TABLE ... SYNC`는 된다. `SYNC`가 없으면 8분(`database_atomic_delay_before_drop_table_sec=480`) 동안 공간이 돌아오지 않는다. `FREEZE`한 파트는 테이블이 버린 뒤에도 공간을 잡고 있다 |
 | TTL | 조건이 없으면 구매도 지운다. TTL 때문에 하는 머지는 4시간(`merge_with_ttl_timeout=14400`)에 한 번이라, 기한이 지난 행도 한동안 보인다 |
 
+| JOIN의 두 쪽 | 큰 테이블을 오른쪽에 둬도 ClickHouse가 바꾼다(238 MB). 끄면(`query_plan_join_swap_table=false`) 771 MB다 |
+| 디스크로 넘기기 | 기본값은 쓸 수 있는 메모리의 절반부터다(`max_bytes_ratio_before_external_group_by=0.5`). `DISTINCT`와, 그룹 하나의 상태는 넘기지 못한다 |
+| 한도의 제약 | `MAX`는 0(무제한)을 막지 못하고 `READONLY`는 막는다. 쿼리 하나가 `max_memory_usage_for_user`를 올리면 그 사용자 전체의 한도가 오른다 |
+| 동시 실행 제한 | `max_concurrent_queries_for_user`는 바로 거절하고, workload의 `max_concurrent_queries`는 줄을 세운다 |
 | 막힌 mutation | 뒤의 `UPDATE`, `DELETE`, `DELETE FROM`, `DROP COLUMN`, `MODIFY COLUMN`이 기다린다. `INSERT`, `SELECT`, `ADD COLUMN`은 된다. 재시작해도 남고, mutation 버전이 다른 파트끼리는 머지되지 않는다 |
 | `KILL MUTATION` 뒤의 대기 | 복제 테이블은 재시도 간격이 그대로 남는다. 150초 실패한 뒤 KILL하면 130초, `SYSTEM RESTART REPLICA`를 하면 1초 만에 뒤의 삭제가 끝났다. 일반 테이블은 바로 이어진다 |
 | Keeper에서 지워진 복제본 | 디스크째 돌아오면 읽기 전용(`No node`)이고 재시작으로는 낫지 않는다. `SYSTEM RESTORE REPLICA`로 바로 낫지만, 그 서버에만 있던 파트는 옛 사본들과 함께 `detached/`에 남는다 |
