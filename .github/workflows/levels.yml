@@ -1,15 +1,25 @@
 # Plays levels against a real ClickHouse server and checks that starter code
 # and wrong variants fail and reference solutions pass.
 #
-# Every variant of every level is played on every change, a few variants to a job,
-# so that a long level takes no longer than a short one.
+# Only the levels a change can affect are played (scripts/ci-plan.sh and
+# scripts/ci-levels.sh), with every variant, a few variants to a job, so that a
+# long level takes no longer than a short one. To play some by hand:
+#   gh workflow run levels.yml --ref <branch> -f levels=L7,L16
 name: levels
 
 on:
   push:
     branches: [main]
   pull_request:
+  # Everything, once a week (Sunday 05:29 in Seoul): it finds what the rules in
+  # scripts/ci-levels.sh miss, and what changed outside the repository.
+  schedule:
+    - cron: "29 20 * * 6"
   workflow_dispatch:
+    inputs:
+      levels:
+        description: "Levels to play, comma-separated (L7,L16), or 'all'"
+        default: all
 
 permissions:
   contents: read
@@ -24,14 +34,35 @@ jobs:
   list:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read        # earlier runs' results (scripts/ci-plan.sh)
+      pull-requests: read  # the pull request that a push to main merged
     outputs:
       parts: ${{ steps.list.outputs.parts }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Pick levels
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT: ${{ inputs.levels }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.head_ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          levels=$(scripts/ci-plan.sh)
+          echo "levels=$levels" >> "$GITHUB_OUTPUT"
+          echo "Levels to play: \`$levels\`" | tee -a "$GITHUB_STEP_SUMMARY"
       # A merge starts this workflow and the one that moves the pull request's
       # solutions to `solutions` at the same time.
       - name: Let a merged pull request's solutions arrive
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.pick.outputs.levels != '[]'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -49,11 +80,13 @@ jobs:
         run: scripts/fetch-solutions.sh "$BRANCH"
       - name: Split the levels' variants into jobs
         id: list
+        env:
+          LEVELS: ${{ steps.pick.outputs.levels }}
         # Without pipefail, tee would hide that the script failed, and the levels
         # it had not come to would count as verified.
         run: |
           set -o pipefail
-          scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
+          jq -r '.[]' <<<"$LEVELS" | xargs scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
       # Once, before all the other jobs ask for it at the same time.
       - name: Keep what make tools downloads
         uses: actions/cache@v6
@@ -129,9 +162,12 @@ jobs:
           bin/quest down
       - name: Lint shell scripts
         run: shellcheck -S warning scripts/*.sh
+      - name: Level selection rules
+        run: scripts/ci-levels_test.sh
 
   verify:
     needs: list
+    if: needs.list.outputs.parts != '[]'
     name: verify (${{ matrix.part.level }}, ${{ matrix.part.variants }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
