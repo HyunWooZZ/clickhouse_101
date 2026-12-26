@@ -1,0 +1,35 @@
+# Spoilers: the hints and reviews of every quest in this level.
+# `quest hint` opens one hint at a time; `quest show` prints the review once a
+# quest is passed.
+
+L17-1:
+  review: |
+    Of about 50 bytes, 36 are one column. An event_id is random, so a codec finds no pattern in it: 32 digits from 0 to f carry
+    16 bytes of information, and the strongest codec came to 18.5. What would need no codec at all? And a batch is not from one
+    day. Phones that were offline bring events of the three days before.
+
+L17-2:
+  hints:
+    - "Read the check from the bottom: bytes per event and column. How much of the disk would your table take with one shard, and which single column decides that? Then ask: if server 1 is gone with its disk, who else has its events?"
+    - "Three servers give you three copies or three shards, not both. Start with what the promise needs, and then see whether the rest fits. For the size: a type that says what a value is beats every codec (https://clickhouse.com/docs/concepts/best-practices/select-data-type). For the parts: an INSERT makes one part in each partition that it touches (https://clickhouse.com/docs/concepts/core-concepts/partitions)"
+    - "Done when: shards is 1 and copies is 3 (or 2), game_events is one ReplicatedMergeTree table ON CLUSTER night with event_id as UUID, ZSTD on player_id, and Delta with ZSTD on event_time, sorted by event_type and event_time or by the time alone; disk_gb_per_server is bytes_per_event x 45 (billion), and not a third of that; parts_per_hour is 7,200 times the partitions that a batch falls into."
+  review: |
+    The promise needs copies, and copies use up the servers. So the season has to fit on one disk, and it does, because an
+    event is 23 bytes and not 93. The first design was not wrong in its arithmetic. It had one number in it that nobody had
+    measured.
+
+L17-3:
+  hints:
+    - "Play the night on paper first: at each page, which servers answer, which have the table, and which know the accounts? Then read the output of a check from the top. The first line that surprises you is the one to work on."
+    - "insert.sql: whose disk is meant by OK? undo.sh: a dropped table can come back without a backup (https://clickhouse.com/docs/reference/statements/undrop), but ON CLUSTER waits for every server of the cluster. replace.sh: people.sql opens the door of the new server. What should be behind the door by then?"
+    - "Done when: insert.sql has insert_quorum = 2; undo.sh runs UNDROP TABLE on servers 2 and 3, each on its own, and does not stop because of server 1; replace.sh drops the replica server1 on a healthy server, creates the table on server 1 with the same path in Keeper, waits with SYSTEM SYNC REPLICA, and only then runs people.sql."
+  review: |
+    Every one of these failures was in an earlier level, and every runbook had worked there. Tonight each of them ran in a
+    world that the one before had changed: UNDROP met a server that was not there, and the new server met a wall that asks
+    whoever lets it in. A runbook says what to do. A good one also says what it needs to be true.
+
+L17-4:
+  review: |
+    1. The promise needs a second copy of everything, and a third one to go on while a server is away. That uses up three servers. One of them can hold the season (about half its disk) and takes many times the peak. If the season grew beyond the 70% of a disk, or the wall's question got too slow with the best sorting key, I would shard, and ask for six servers.
+    2. Is that one copy? How many are there, and on how many servers? Were the 25 bytes measured on real events, with all columns, projections, and tables that views fill? What is left for merges, a backup, and a bad week? And is 500 million the average, or the day of the finals?
+    3. First look which servers are there, and UNDROP TABLE on each of them: it takes a moment, keeps every row, and works for 8 minutes only. Not first: create the table again, or restore the backup. Both take the name, and UNDROP is refused while there is a table with it.

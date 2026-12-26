@@ -1,0 +1,122 @@
+id: L17
+act: 5
+title: Event Night
+book: "Docs: Sizing and hardware recommendations, Table shards and replicas, UNDROP TABLE"
+guide: docs/levels/L17-event-night.md
+notes: NOTES.md
+
+sla: |
+  Our promise to the whole studio for Event Night:
+  - Every event is in the table once, also when a server is gone with its disk.
+  - The wall in the hall is right whenever it shows a number, and has news every 20 seconds.
+  - The season of 90 days fits on the three servers we have.
+
+quests:
+  - id: L17-1
+    type: tutorial
+    title: A million events on the scale
+    points: 10
+    goal: |
+      Before you design anything, measure a sample: what an event weighs, which column weighs most,
+      and into how many days one batch falls. Then work out what a season takes. The commands are
+      in the guide.
+    read: ["1. Work it out before you build it", "2. What people forget to count"]
+    predict: ["L17-1 Prediction"]
+    answer: ["L17-1 Observation"]
+
+  - id: L17-2
+    type: mission
+    title: The design, and what it is worth
+    points: 30
+    goal: |
+      The design we inherited spreads the season over three servers, because somebody worked out
+      that one cannot hold it. Check that. Decide on copies, shards, and the table, write down your
+      estimates in design.yaml, and let quest measure how far off they are.
+    read: ["1. Work it out before you build it", "2. What people forget to count", "3. Three servers: copies or shards?"]
+    steps:
+      - {id: a, title: "A design that keeps the promise on three servers", slos: [lonely_events, disk_pct, wall_read_rows]}
+      - {id: b, title: "Estimates that hold", slos: [worst_estimate_pct]}
+    predict: ["L17-2 Prediction"]
+    run:
+      kind: design
+      files:
+        design: levels/L17-event-night/design.yaml
+        schema: levels/L17-event-night/schema.sql
+        insert: levels/L17-event-night/insert.sql
+      timeout: 180s
+    slos:
+      - sli: lonely_events
+        op: "<="
+        target: 0
+        unit: events
+        why: A disk that breaks takes everything with it that is nowhere else.
+      - sli: disk_pct
+        op: "<="
+        target: 70
+        unit: "%"
+        why: A merge writes the new part before the old ones go, and a page at 80% has to leave time to act.
+      - sli: wall_read_rows
+        op: "<="
+        target: 600000
+        unit: rows
+        why: The wall asks for one day. In a season, whoever reads all days reads 90 times as much.
+      - sli: worst_estimate_pct
+        op: "<="
+        target: 30
+        unit: "%"
+        why: Within a third, the decisions stay the same. Beyond it, you buy the wrong servers.
+
+  - id: L17-3
+    type: boss
+    title: Event Night
+    points: 60
+    goal: |
+      Tonight your design runs. Server 1 dies with its disk. While it is away, a colleague drops the
+      table. Then a new, empty server takes the place of the old one. You are at home, so prepare:
+      insert.sql, undo.sh for the lost table, and replace.sh for the new server.
+    read: ["4. A runbook meets more than its own failure", "5. A server that answers is asked"]
+    predict: ["L17-3 Prediction"]
+    answer: ["L17-3 Retrospective"]
+    run:
+      kind: eventnight
+      files:
+        design: levels/L17-event-night/design.yaml
+        schema: levels/L17-event-night/schema.sql
+        insert: levels/L17-event-night/insert.sql
+        people: levels/L17-event-night/people.sql
+        undo: levels/L17-event-night/undo.sh
+        replace: levels/L17-event-night/replace.sh
+      timeout: 300s
+    slos:
+      - sli: lost_rows
+        op: "<="
+        target: 0
+        unit: events
+        why: Nobody sends an event a second time once the loader has heard OK.
+      - sli: duplicate_rows
+        op: "<="
+        target: 0
+        unit: events
+        why: Finance pays by this table.
+      - sli: wrong_answers
+        op: "<="
+        target: 0
+        unit: answers
+        why: Five thousand people look at the wall. A dark wall is a pity, and a wrong one is in the news.
+      - sli: dark_seconds
+        op: "<="
+        target: 20
+        unit: s
+        why: That is how long the host on the stage can talk about something else.
+      - sli: unusable_servers
+        op: "<="
+        target: 0
+        unit: servers
+        why: The night is over when the next server may die, and not when the page is quiet.
+
+  - id: L17-4
+    type: quiz
+    title: Interview prep
+    points: 10
+    goal: Answer the three quiz questions in NOTES.md in your own words, then compare with "Why this way? / Other options" in the guide.
+    answer: ["L17-4 Quiz 1", "L17-4 Quiz 2", "L17-4 Quiz 3"]
