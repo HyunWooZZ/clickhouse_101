@@ -124,6 +124,12 @@ func (r *Runner) runKafkaDaytime(ctx context.Context, q *Quest) (bool, map[strin
 			return false, nil, nil
 		}
 	}
+	// A Kafka table begins to read with its first view, and a block goes only to
+	// the views that were there when it began. Whether one began between two
+	// views of the file is luck, so end it here, while the topic is empty.
+	if err := r.queries(ctx, "SYSTEM CANCEL ALL BACKGROUND"); err != nil {
+		return false, nil, err
+	}
 	if ok, err := k.waitReading(ctx); !ok || err != nil {
 		return false, nil, err
 	}
@@ -214,15 +220,15 @@ func (r *Runner) runKafkaMorning(ctx context.Context, q *Quest) (bool, map[strin
 		if err != nil {
 			return false, nil, err
 		}
-		lag, err := k.lag(ctx)
+		done, err := k.readAll(ctx)
 		if err != nil {
 			return false, nil, err
 		}
-		if seen == nightEventCount && lag == 0 {
+		if seen == nightEventCount && done {
 			break
 		}
 		if time.Since(start) > 90*time.Second {
-			return false, nil, fmt.Errorf("the pipeline of the night stored %.0f of %d events, and is %d behind", seen, nightEventCount, lag)
+			return false, nil, fmt.Errorf("the pipeline of the night stored %.0f of %d events", seen, nightEventCount)
 		}
 		if err := sleep(ctx, 200*time.Millisecond); err != nil {
 			return false, nil, err
@@ -510,20 +516,41 @@ func (k *kafkaRun) waitReading(ctx context.Context) (ok bool, err error) {
 	return false, k.say(ctx)
 }
 
-// lag returns how many messages have no commit yet, over all consumer groups.
-func (k *kafkaRun) lag(ctx context.Context) (int64, error) {
-	lags, err := k.adm.Lag(ctx)
+// readAll reports whether ClickHouse has read the whole topic, stored it, and told
+// Kafka. What the tables say after that is their last word. If Kafka cannot say,
+// or a group is just changing its members, the answer is no.
+func (k *kafkaRun) readAll(ctx context.Context) (bool, error) {
+	tables, err := k.r.number(ctx, "SELECT uniqExact(table) FROM system.kafka_consumers WHERE database = '"+Database+"' AND notEmpty(dependencies)")
 	if err != nil {
-		return 0, err
+		return false, err
 	}
-	var sum int64
-	for _, l := range lags {
+	groups, err := k.adm.Lag(ctx)
+	if err != nil {
+		return false, err
+	}
+	return allRead(groups, tables > 0), nil
+}
+
+// allRead reports whether every group that somebody reads with is at the end of
+// the topic. reading says that there should be such a group.
+func allRead(groups kadm.DescribedGroupLags, reading bool) bool {
+	active := 0
+	for _, g := range groups {
 		// A group nobody reads with any more stays behind for ever.
-		if len(l.Members) > 0 && l.Error() == nil {
-			sum += l.Lag.Total()
+		if len(g.Members) == 0 {
+			continue
 		}
+		if g.Error() != nil || g.State != "Stable" {
+			return false
+		}
+		for _, p := range g.Lag.Sorted() {
+			if p.Err != nil || p.Lag > 0 {
+				return false
+			}
+		}
+		active++
 	}
-	return sum, nil
+	return active > 0 || !reading
 }
 
 // settle asks for the numbers in queries until ClickHouse has read everything and
@@ -541,6 +568,14 @@ func (k *kafkaRun) settle(ctx context.Context, q *Quest, queries map[string]stri
 	var was map[string]float64
 	changed := time.Now()
 	for {
+		// The order matters: first whether everything is read, and then the
+		// numbers. Those from before the last block say nothing, and on a busy
+		// machine they can be seconds old by the time we look at them.
+		asked := time.Now()
+		done, err := k.readAll(ctx)
+		if err != nil {
+			return nil, err
+		}
 		now := map[string]float64{}
 		right := true
 		for name, sql := range queries {
@@ -557,11 +592,7 @@ func (k *kafkaRun) settle(ctx context.Context, q *Quest, queries map[string]stri
 			}
 		}
 		was = now
-		lag, err := k.lag(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if lag == 0 && (right || time.Since(changed) > calm) || time.Since(changed) > stuck {
+		if still := asked.Sub(changed); done && (right || still > calm) || still > stuck {
 			return now, nil
 		}
 		if err := sleep(ctx, 500*time.Millisecond); err != nil {

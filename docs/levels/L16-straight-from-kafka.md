@@ -60,7 +60,9 @@ Ask of each one: does the pipeline go on? And who will know?
 
 ClickHouse collects messages into a block and passes the block on when it is large (`kafka_max_block_size`, about a million rows by default) or old (`kafka_flush_interval_ms`, 7.5 seconds by default). Every block is a new part in every target table, so a very short interval has a price, too (L2).
 
-One block goes through all views of the Kafka table. If one of them fails, the block counts as not stored, and it is read again, for all views.
+One block goes through all views of the Kafka table that were there when the block began. If one of them fails, the block counts as not stored, and it is read again, for all views.
+
+Reading begins with the first view you create. So when you create several on a topic that already has messages, hold the table until all of them are there: `SYSTEM STOP studio.events_queue` before, and `SYSTEM START studio.events_queue` after.
 
 ### 5. Written, but not committed
 
@@ -180,6 +182,8 @@ What became of 40,000 messages, 320 of them broken, 300 of those in a row (26.8.
 | `RawBLOB`, and the views parse the text themselves | The same. More work in SQL, and you can keep the raw text of every message next to the columns |
 
 **How long should a block wait?** With the default of 7.5 seconds, readers were up to 7.7 seconds behind, and more than 5 seconds for 24% of the time. With 1 second, up to 1.1 seconds. The price is parts: 17 instead of 3 for the same 20 seconds.
+
+**The first block may miss the second view.** A topic held 18,000 good and 2,000 broken messages, and a file created the Kafka table, the view for the good ones, and right after it the view for the broken ones. In 1 of 25 tries the first block began between the two views: it was read and committed, and the 2,000 broken messages were in no table. With a second between the two views, that happened every time. With `SYSTEM STOP` before the views and `SYSTEM START` after them, it never did in 16 tries. The check starts with an empty topic, so it does not test this. Your next deployment will.
 
 **One view that fails harms the others.** We gave a Kafka table a second view that could not convert one value. The first view's table got the same block again and again: 1,000 messages had become 12,000 rows after 32 seconds. Keep the views simple, and let nothing in them throw.
 
