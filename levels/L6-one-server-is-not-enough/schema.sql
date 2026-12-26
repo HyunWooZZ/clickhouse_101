@@ -13,6 +13,7 @@ CREATE TABLE game_events ON CLUSTER studio
     event_time DateTime64(3),
     event_type LowCardinality(String),
     player_id  String,
+    -- Only purchases have an amount. NULL says "none", which 0 would not.
     amount     Nullable(Int64)
 )
 -- TODO(L6-2): the table is on three servers. Who copies its rows?
