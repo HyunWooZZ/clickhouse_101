@@ -1,9 +1,6 @@
 -- From Kafka into ClickHouse. quest runs this file in an empty database before
 -- every check. Then the game servers send their events to the topic game.events.
 --
--- The previous owner's note: "One broken message stopped everything in May. Now
--- the table skips them, and it has been quiet ever since."
---
 -- Other teams read studio.events and studio.broken_messages. Keep these two names
 -- and their columns. Everything else is yours to change.
 
