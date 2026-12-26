@@ -49,7 +49,11 @@ jobs:
         run: scripts/fetch-solutions.sh "$BRANCH"
       - name: Split the levels' variants into jobs
         id: list
-        run: scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
+        # Without pipefail, tee would hide that the script failed, and the levels
+        # it had not come to would count as verified.
+        run: |
+          set -o pipefail
+          scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
       # Once, before all the other jobs ask for it at the same time.
       - name: Keep what make tools downloads
         uses: actions/cache@v6
