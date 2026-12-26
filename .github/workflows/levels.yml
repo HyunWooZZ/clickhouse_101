@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 # A new push to a pull request makes its running check obsolete.
 concurrency:
@@ -27,13 +28,32 @@ jobs:
       parts: ${{ steps.list.outputs.parts }}
     steps:
       - uses: actions/checkout@v7
+      # A merge starts this workflow and the one that moves the pull request's
+      # solutions to `solutions` at the same time.
+      - name: Let a merged pull request's solutions arrive
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 10
+          for _ in $(seq 60); do
+            busy=$(gh run list --workflow solutions-pr.yml --limit 10 --json status --jq 'map(select(.status != "completed")) | length')
+            if [ "$busy" = 0 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::the workflow solutions-pr did not finish within 5 minutes"
+          exit 1
       - name: Fetch reference solutions
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: scripts/fetch-solutions.sh "$BRANCH"
       - name: Split the levels' variants into jobs
         id: list
-        run: scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
+        # Without pipefail, tee would hide that the script failed, and the levels
+        # it had not come to would count as verified.
+        run: |
+          set -o pipefail
+          scripts/list-variants.sh 2 | tee -a "$GITHUB_OUTPUT"
       # Once, before all the other jobs ask for it at the same time.
       - name: Keep what make tools downloads
         uses: actions/cache@v6

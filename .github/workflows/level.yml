@@ -32,6 +32,7 @@ jobs:
         env:
           LEVEL: ${{ github.ref_name }}
         run: |
+          set -o pipefail
           level="${LEVEL#level/}"
           {
             echo "level=$level"
